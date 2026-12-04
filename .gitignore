@@ -16,3 +16,5 @@ frontend/dist/
 
 *.log
 out/
+
+.kiro/
