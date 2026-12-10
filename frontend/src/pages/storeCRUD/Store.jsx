@@ -5,6 +5,8 @@ import Search from "../searching/Search.jsx";
 import toast from "react-hot-toast";
 import { useAuth } from "../../modules/useAuth.js";
 import { useApi } from "../../modules/useApi.js";
+import { useNavigate } from "react-router-dom";
+import { chatApi } from "../../modules/chat/chatApi.js";
 
 const EmptyForm = {
     price: "",
@@ -19,6 +21,8 @@ function Store() {
     const {userId: rawUserId} = useAuth();
     const {apiFetch} = useApi();
     const userId = parseInt(rawUserId);
+    const navigate = useNavigate();
+    const [contactingId, setContactingId] = useState(null); // publicación para la que se está abriendo el chat
 
     const [storeListing, setStoreListing] = useState([]);
     const [myClothes, setMyClothes] = useState([]);
@@ -38,6 +42,19 @@ function Store() {
         colorId: [],
         name: "",
     })
+
+    // Abre (o crea) el chat con el vendedor de la publicación.
+    const contactSeller = async (listingId) => {
+        setContactingId(listingId);
+        try {
+            const conversation = await chatApi.start(listingId);
+            navigate(`/chats/${conversation.id}`);
+        } catch (error) {
+            toast.error(error.message || "No se pudo iniciar la conversación");
+        } finally {
+            setContactingId(null);
+        }
+    };
 
     const fetchAllListings = async () => {
         setLoading(true);
@@ -293,6 +310,19 @@ function Store() {
                                 <p className="text-[#e8d5b0] text-sm tracking-wide">{listing.clothe?.name}</p>
                                 <p className="text-[#c49a6c] text-xs tracking-[0.15em]">${listing.price}</p>
                                 <p className="text-[#6b6258] text-[10px] leading-relaxed">{listing.description}</p>
+
+                                {listing.sellerId !== userId && listing.status === "ACTIVE" && (
+                                    <button
+                                        onClick={() => contactSeller(listing.listingId)}
+                                        disabled={contactingId === listing.listingId}
+                                        className="mt-2 py-2 border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c] hover:text-[#221f1c] disabled:opacity-60 disabled:cursor-wait text-[9px] tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h8M8 14h5m-9 6l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" />
+                                        </svg>
+                                        {contactingId === listing.listingId ? "Abriendo..." : "Consultar"}
+                                    </button>
+                                )}
 
                                 {listing.sellerId === userId && (
                                     <div className="flex gap-2 mt-2">

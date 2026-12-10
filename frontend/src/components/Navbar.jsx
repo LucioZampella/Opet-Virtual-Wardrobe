@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell.jsx";
+import { useChat } from "../modules/chat/chatContext.js";
 
 const CLIMA_CACHE_KEY = "opet_clima_cache";
 const CLIMA_TTL_MS = 30 * 60 * 1000; // 30 minutos
@@ -10,6 +11,7 @@ function Navbar() {
     const [clima, setClima] = useState({ temperatura: "", emoji: "", estado: "" });
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
+    const { unreadTotal } = useChat();
 
     // ── Clima con cache de 30 minutos ──────────────────────────────
     useEffect(() => {
@@ -115,6 +117,20 @@ function Navbar() {
 
                 {/* Campana + avatar — derecha */}
                 <div className="flex items-center gap-2">
+                    <button
+                        onClick={() => navigate("/chats")}
+                        className="relative p-2 text-[#6b6258] hover:text-[#c49a6c] transition-colors focus:outline-none flex items-center"
+                        title="Mensajes"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h8M8 14h5m-9 6l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" />
+                        </svg>
+                        {unreadTotal > 0 && (
+                            <span className="absolute top-1 right-1 bg-[#c49a6c] text-[#221f1c] text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
+                                {unreadTotal > 99 ? "99+" : unreadTotal}
+                            </span>
+                        )}
+                    </button>
                     <NotificationBell token={token} />
                     <button onClick={() => navigate('/profile')} className="group flex items-center gap-2">
                         {user ? (

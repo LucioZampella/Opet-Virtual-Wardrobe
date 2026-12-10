@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { QUEUES, useSocketSubscription } from "../modules/socket/socketContext.js";
+import { useChat } from "../modules/chat/chatContext.js";
 
 const BASE = "http://localhost:8080/api";
 
@@ -10,6 +12,19 @@ const NotificationBell = ({ token }) => {
     const [usernames, setUsernames] = useState({});
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
+    const { activeConversationId } = useChat();
+    const activeChatRef = useRef(null);
+
+    // Al abrir un chat, el backend marca su notificación como leída: se refleja también acá.
+    const markChatRead = (list, conversationId) =>
+        list.map(n => n.link === `/chats/${conversationId}` ? { ...n, already_read: true } : n);
+
+    useEffect(() => {
+        activeChatRef.current = activeConversationId;
+        if (activeConversationId) {
+            setNotifications(prev => markChatRead(prev, activeConversationId));
+        }
+    }, [activeConversationId]);
 
     useEffect(() => {
         if (token) fetchNotifications();
@@ -22,7 +37,9 @@ const NotificationBell = ({ token }) => {
             });
             if (!res.ok) return;
             const data = await res.json();
-            setNotifications(data);
+            // Las más recientes primero (las que llegan en vivo también se agregan arriba).
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            setNotifications(activeChatRef.current ? markChatRead(data, activeChatRef.current) : data);
             await fetchUsernames(data);
         } catch (e) {
             toast.error("No se pudieron cargar las notificaciones.");
@@ -47,6 +64,78 @@ const NotificationBell = ({ token }) => {
         );
         setUsernames(Object.fromEntries(entries));
     };
+
+    const fetchUsername = async (actorId) => {
+        try {
+            const res = await fetch(`http://localhost:8080/usuarios/profile/${actorId}`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (!res.ok) return `usuario #${actorId}`;
+            const user = await res.json();
+            return user.username;
+        } catch {
+            return `usuario #${actorId}`;
+        }
+    };
+
+    // Toast clickeable: lleva directo al chat.
+    const showChatToast = (notif, username) => {
+        toast.custom((t) => (
+            <button
+                onClick={() => {
+                    toast.dismiss(t.id);
+                    openNotification(notif);
+                }}
+                className={`${t.visible ? "opacity-100" : "opacity-0"} transition-opacity duration-300 flex items-center gap-3 max-w-sm w-full bg-[#221f1c] border border-[#3a3530] border-l-2 border-l-[#c49a6c] shadow-2xl px-4 py-3 text-left`}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-[#c49a6c] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h8M8 14h5m-9 6l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" />
+                </svg>
+                <div className="min-w-0">
+                    <p className="text-[#e8d5b0] text-xs leading-snug">
+                        <span className="text-[#c49a6c] font-medium">@{username}</span> {notif.description}
+                    </p>
+                    <p className="text-[#6b6258] text-[9px] tracking-[0.2em] uppercase mt-1">Tocá para abrir el chat</p>
+                </div>
+            </button>
+        ), { id: `chat-${notif.id}`, duration: 5000 });
+    };
+
+    // Abre a dónde apunta la notificación (ej: el chat) y la marca como leída sin mostrar toast.
+    const openNotification = async (notif) => {
+        if (!notif.link) return;
+        setIsOpen(false);
+        navigate(notif.link);
+        if (notif.already_read) return;
+        setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, already_read: true } : n));
+        try {
+            await fetch(`${BASE}/notifications/${notif.id}/read`, {
+                method: "PATCH",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+        } catch {
+            // No es crítico: al abrir el chat también se marca como leída.
+        }
+    };
+
+    // Notificaciones en tiempo real. Si ya existe (mismo id, ej: "te envió nuevos mensajes"), se reemplaza.
+    useSocketSubscription(QUEUES.NOTIFICATIONS, async (incoming) => {
+        // Si el usuario ya está mirando ese chat, la notificación no hace falta (el chat la marca como leída).
+        const isOpenChat = incoming.link && incoming.link === `/chats/${activeConversationId}`;
+        const notif = isOpenChat ? { ...incoming, already_read: true } : incoming;
+
+        setNotifications(prev => [notif, ...prev.filter(n => n.id !== notif.id)]);
+
+        let username = usernames[notif.actor_id];
+        if (!username) {
+            username = await fetchUsername(notif.actor_id);
+            setUsernames(prev => ({ ...prev, [notif.actor_id]: username }));
+        }
+
+        if (!isOpenChat && notif.type === "CHAT_MESSAGE") {
+            showChatToast(notif, username);
+        }
+    });
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -172,7 +261,7 @@ const NotificationBell = ({ token }) => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 bg-red-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-pulse">
+                    <span className="absolute top-1 right-1 bg-[#c49a6c] text-[#221f1c] text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
                         {unreadCount}
                     </span>
                 )}
@@ -198,7 +287,8 @@ const NotificationBell = ({ token }) => {
                                 return (
                                     <div
                                         key={notif.id}
-                                        className={`p-3 transition-colors flex flex-col gap-2 ${isRead ? "opacity-40" : "hover:bg-[#2a2622]"}`}
+                                        onClick={() => openNotification(notif)}
+                                        className={`p-3 transition-colors flex flex-col gap-2 ${notif.link ? "cursor-pointer" : ""} ${isRead ? "opacity-40 hover:opacity-70" : "hover:bg-[#2a2622]"} ${notif.type === "CHAT_MESSAGE" && !isRead ? "border-l-2 border-[#c49a6c]" : ""}`}
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <p className="text-zinc-300 text-xs leading-tight flex-1">
