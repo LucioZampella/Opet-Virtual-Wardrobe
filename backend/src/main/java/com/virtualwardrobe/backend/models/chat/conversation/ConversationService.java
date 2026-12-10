@@ -1,5 +1,6 @@
 package com.virtualwardrobe.backend.models.chat.conversation;
 
+import com.virtualwardrobe.backend.config.websocket.RealtimePublisher;
 import com.virtualwardrobe.backend.exceptions.ConversationException.ConversationAccessDeniedException;
 import com.virtualwardrobe.backend.exceptions.ConversationException.ConversationNotFoundException;
 import com.virtualwardrobe.backend.exceptions.ConversationException.InvalidConversationException;
@@ -42,6 +43,8 @@ public class ConversationService {
     private UserRepositorie userRepo;
     @Autowired
     private NotificationRepositorie notificationRepo;
+    @Autowired
+    private RealtimePublisher realtime;
 
     // ---------------------------------------------------------------------
     // Conversaciones
@@ -143,10 +146,13 @@ public class ConversationService {
 
         notifyReceiver(c, senderId);
 
-        // TODO (WebSocket): enviar el MessageResponseDTO a /user/{buyerId}/queue/messages
-        //  y /user/{sellerId}/queue/messages con SimpMessagingTemplate.convertAndSendToUser.
+        // Tiempo real: a los dos participantes (al emisor también, por si tiene el chat abierto en otra pestaña).
+        // El frontend tiene que descartar duplicados por id, porque el emisor también lo recibe en la respuesta del POST.
+        MessageResponseDTO dto = MessageResponseDTO.from(m);
+        realtime.sendToUser(c.getBuyerId(), RealtimePublisher.MESSAGES_QUEUE, dto);
+        realtime.sendToUser(c.getSellerId(), RealtimePublisher.MESSAGES_QUEUE, dto);
 
-        return MessageResponseDTO.from(m);
+        return dto;
     }
 
     // Marca como leídos los mensajes que recibió el usuario y la notificación del chat.
@@ -205,7 +211,8 @@ public class ConversationService {
         n.setDate(LocalDateTime.now());
         notificationRepo.save(n);
 
-        // TODO (WebSocket): enviar la notificación a /user/{receiverId}/queue/notifications.
+        // Tiempo real: la campanita la recibe al instante. Si ya existía (mismo id), el frontend la reemplaza.
+        realtime.sendToUser(receiverId, RealtimePublisher.NOTIFICATIONS_QUEUE, n);
     }
 
     private ConversationResponseDTO toDTO(Conversation c, int currentUserId) {
