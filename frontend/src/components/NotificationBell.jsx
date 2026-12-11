@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { QUEUES, useSocketSubscription } from "../modules/socket/socketContext.js";
 import { useChat } from "../modules/chat/chatContext.js";
+import { API_URL } from "../modules/config.js";
 
-const BASE = "http://localhost:8080/api";
+const BASE = `${API_URL}/api`;
 
 const NotificationBell = ({ token }) => {
     const navigate = useNavigate();
@@ -51,7 +52,7 @@ const NotificationBell = ({ token }) => {
         const entries = await Promise.all(
             ids.map(async (id) => {
                 try {
-                    const res = await fetch(`http://localhost:8080/usuarios/profile/${id}`, {
+                    const res = await fetch(`${API_URL}/usuarios/profile/${id}`, {
                         headers: { "Authorization": `Bearer ${token}` }
                     });
                     if (!res.ok) return [id, `usuario #${id}`];
@@ -67,7 +68,7 @@ const NotificationBell = ({ token }) => {
 
     const fetchUsername = async (actorId) => {
         try {
-            const res = await fetch(`http://localhost:8080/usuarios/profile/${actorId}`, {
+            const res = await fetch(`${API_URL}/usuarios/profile/${actorId}`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (!res.ok) return `usuario #${actorId}`;

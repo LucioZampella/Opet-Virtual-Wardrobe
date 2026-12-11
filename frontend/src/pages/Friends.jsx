@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"; // 1. Agregamos useEffect
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import Search from "../pages/searching/Search.jsx";
+import { API_URL } from "../modules/config.js";
 
 function SearchUsers() {
     const [query, setQuery] = useState("");
@@ -18,7 +19,7 @@ function SearchUsers() {
         const fetchFriends = async () => {
             try {
                 // 1. Apuntamos a la nueva ruta /api/friends
-                const res = await fetch(`http://localhost:8080/api/friends`, {
+                const res = await fetch(`${API_URL}/api/friends`, {
                     method: "GET",
                     headers: {
                         // 2. Nos aseguramos de mandar el Bearer completo como espera tu Java
@@ -58,7 +59,7 @@ function SearchUsers() {
 
         setLoading(true);
         try {
-            const res = await fetch(`http://localhost:8080/usuarios/search?query=${value}`, {
+            const res = await fetch(`${API_URL}/usuarios/search?query=${value}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const data = await res.json();

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell.jsx";
 import { useChat } from "../modules/chat/chatContext.js";
+import { API_URL } from "../modules/config.js";
 
 const CLIMA_CACHE_KEY = "opet_clima_cache";
 const CLIMA_TTL_MS = 30 * 60 * 1000; // 30 minutos
@@ -32,7 +33,7 @@ function Navbar() {
             const fetchClima = async (lat, lon) => {
                 try {
                     const res = await fetch(
-                        `http://localhost:8080/api/weather/feed-summary?lat=${lat}&lon=${lon}`,
+                        `${API_URL}/api/weather/feed-summary?lat=${lat}&lon=${lon}`,
                         { headers: { Authorization: `Bearer ${token}` } }
                     );
                     if (res.ok) {
@@ -62,7 +63,7 @@ function Navbar() {
     useEffect(() => {
         const userId = localStorage.getItem("userId");
         if (userId && token) {
-            fetch(`http://localhost:8080/usuarios/profile/${userId}`, {
+            fetch(`${API_URL}/usuarios/profile/${userId}`, {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }
             })
                 .then(r => r.json())

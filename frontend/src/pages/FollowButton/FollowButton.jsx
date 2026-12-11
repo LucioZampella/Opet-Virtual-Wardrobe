@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Spinner from "../../components/Spinner.jsx";
+import { API_URL } from "../../modules/config.js";
 
 export default function FollowButton({ currentUserId, profileUserId, isPrivate }) {
     const [status, setStatus] = useState('none'); // 'none' | 'pending' | 'following'
@@ -8,7 +9,7 @@ export default function FollowButton({ currentUserId, profileUserId, isPrivate }
 
     useEffect(() => {
         if (!currentUserId || !profileUserId) return;
-        fetch(`http://localhost:8080/api/friends/status?followerId=${currentUserId}&followingId=${profileUserId}`, {
+        fetch(`${API_URL}/api/friends/status?followerId=${currentUserId}&followingId=${profileUserId}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         })
             .then(res => res.json())
@@ -19,7 +20,7 @@ export default function FollowButton({ currentUserId, profileUserId, isPrivate }
     const handleFollow = async () => {
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:8080/api/friends/follow', {
+            const res = await fetch(`${API_URL}/api/friends/follow`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -41,7 +42,7 @@ export default function FollowButton({ currentUserId, profileUserId, isPrivate }
         setLoading(true);
         try {
             const res = await fetch(
-                `http://localhost:8080/api/friends/unfollow?followerId=${currentUserId}&followingId=${profileUserId}`,
+                `${API_URL}/api/friends/unfollow?followerId=${currentUserId}&followingId=${profileUserId}`,
                 { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } }
             );
             if (res.ok) setStatus('none');

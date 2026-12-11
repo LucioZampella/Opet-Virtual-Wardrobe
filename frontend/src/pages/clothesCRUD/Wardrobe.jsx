@@ -7,6 +7,7 @@ import { CLOTHING_TYPES, COLORS, SIZES, FITS, MATERIALS } from "../../constants/
 import { FAQ_QUESTIONS } from "../../constants/faqOptions.js";
 import toast from "react-hot-toast";
 import Spinner from "../../components/Spinner.jsx";
+import { API_URL } from "../../modules/config.js";
 
 const EmptyForm = {
     name:       "", // --> Por defecto arrancan vacios
@@ -53,7 +54,7 @@ function Wardrobe() {
     const fetchClothes = async () => { // --> Trae todas las prendas del usuario loggeado
         setLoading(true);
         try {
-            const response = await fetch(`http://localhost:8080/clothes/my-clothes`, {
+            const response = await fetch(`${API_URL}/clothes/my-clothes`, {
                 headers: {
                     "Authorization": `Bearer ${token}`
                     // No hace falta "Content-Type" en un GET porque no mandamos body
@@ -93,10 +94,10 @@ function Wardrobe() {
                 }
             });
 
-            const url = `http://localhost:8080/clothes/filter?${params.toString()}`;
+            const url = `${API_URL}/clothes/filter?${params.toString()}`;
             console.log("URL QUE ESTOY MANDANDO AL BACKEND:", url); // <--- ESTO ES LO QUE NECESITO VER
 
-            const response = await fetch(`http://localhost:8080/clothes/filter?${params.toString()}`, {
+            const response = await fetch(`${API_URL}/clothes/filter?${params.toString()}`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
 
@@ -193,7 +194,7 @@ function Wardrobe() {
         setIsCreating(true)
 
         try {
-            const response = await fetch(`http://localhost:8080/clothes`, {
+            const response = await fetch(`${API_URL}/clothes`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -249,7 +250,7 @@ function Wardrobe() {
         setIsUpdating(true);
 
         try {
-            const response = await fetch(`http://localhost:8080/clothes/${editingClothe.id}`, {
+            const response = await fetch(`${API_URL}/clothes/${editingClothe.id}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -297,7 +298,7 @@ function Wardrobe() {
         setDeletingIds(prev => ({ ...prev, [id]: true }));
 
         try {
-            const response = await fetch(`http://localhost:8080/clothes/${id}`, {
+            const response = await fetch(`${API_URL}/clothes/${id}`, {
                 method: "DELETE",
                 headers: { "Authorization": `Bearer ${token}` }
             });
@@ -417,7 +418,7 @@ function Wardrobe() {
         try {
             const { lat, lon } = await obtenerCoordenadas();
 
-            const response = await fetch("http://localhost:8080/api/gemini/recommendation", {
+            const response = await fetch(`${API_URL}/api/gemini/recommendation`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

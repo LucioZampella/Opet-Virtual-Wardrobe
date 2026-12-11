@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar.jsx";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../modules/config.js";
 
 function Feed() {
     const navigate = useNavigate();
@@ -13,8 +14,8 @@ function Feed() {
         setLoading(true);
         setPosts([]);
         const endpoint = activeTab === "global"
-            ? "http://localhost:8080/api/feed/feed"
-            : "http://localhost:8080/api/feed/friends";
+            ? `${API_URL}/api/feed/feed`
+            : `${API_URL}/api/feed/friends`;
 
         fetch(endpoint, {
             headers: { "Authorization": `Bearer ${token}` }
