@@ -5,11 +5,78 @@ import { useOutfit } from "./hooker/useOutfit.js";
 import toast from "react-hot-toast";
 
 
+// ─── SVG Icon Components ───────────────────────────────────────────────────
+
+const SuperioresIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <path d="M4 7L8 4L10 6Q12 8 14 6L16 4L20 7L18 10L15 8V20H9V8L6 10Z" />
+    </svg>
+);
+
+const InferioresIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <path d="M7 4H17L15 20H12L12 13L12 20H9Z" />
+    </svg>
+);
+
+const CalzadoIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <path d="M4 16Q4 20 8 20H18Q20 20 20 18V15L14 11L10 13L6 12Z" />
+    </svg>
+);
+
+const CompletosIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <path d="M9 2H15L20 8L16 22H8L4 8Z" />
+        <path d="M9 2Q12 5 15 2" />
+    </svg>
+);
+
+const AccesoriosIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 10V12L13.5 13.5" />
+        <path d="M10 6H14" />
+        <path d="M10 18H14" />
+    </svg>
+);
+
+const CabezaIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} className="w-full h-full">
+        <path d="M4 15H20" />
+        <path d="M7 15Q7 8 12 8Q17 8 17 15" />
+    </svg>
+);
+
+// ─── CATEGORIES constant ───────────────────────────────────────────────────
+
+const CATEGORIES = [
+    { key: "SUPERIORES", label: "Superiores", typeIds: [1, 5, 9, 10, 11, 12, 13, 14], icon: <SuperioresIcon /> },
+    { key: "INFERIORES", label: "Inferiores", typeIds: [6, 7, 19], icon: <InferioresIcon /> },
+    { key: "CALZADO",    label: "Calzado",    typeIds: [3, 4, 15, 27], icon: <CalzadoIcon /> },
+    { key: "COMPLETOS",  label: "Completos",  typeIds: [2, 20, 28], icon: <CompletosIcon /> },
+    { key: "ACCESORIOS", label: "Accesorios", typeIds: [18, 21, 22, 23, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35], icon: <AccesoriosIcon /> },
+    { key: "CABEZA",     label: "Cabeza",     typeIds: [8, 16], icon: <CabezaIcon /> },
+];
+
+// ─── Helper functions ──────────────────────────────────────────────────────
+
+function isCategoryFullyBlocked(cat, blocked) {
+    return cat.typeIds.every(tid => blocked.has(tid));
+}
+
+function categoryHasGarments(cat, myClothes) {
+    return cat.typeIds.some(tid => myClothes.some(c => c.typeId === tid));
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+
 function OutfitBuilder() {
     const [myClothes, setMyClothes] = useState([]);
     const [outfits, setOutfits] = useState([]);
     const [showCreateState, setShowCreateState] = useState(false);
     const [selectedClothes, setSelectedClothes] = useState([]);
+    const [activeCategory, setActiveCategory] = useState(null);
     const [outfitName, setOutfitName] = useState("");
     const [loading, setLoading] = useState(false);
     const token = localStorage.getItem("token");
@@ -128,73 +195,141 @@ function OutfitBuilder() {
     const ClotheGrid = () => {
         const blocked = getBlockedTypeIds(selectedClothes);
 
+        const visibleCategories = CATEGORIES.filter(cat => categoryHasGarments(cat, myClothes));
+
+        // ── Auto-switch effect ──────────────────────────────────────────────────
+        // Runs on mount (activeCategory === null) and whenever selectedClothes
+        // or myClothes changes so the active tab is always valid.
+        useEffect(() => {
+            const available = visibleCategories.filter(cat => !isCategoryFullyBlocked(cat, blocked));
+            const stillValid = available.some(c => c.key === activeCategory);
+            if (!stillValid) {
+                setActiveCategory(available[0]?.key ?? null);
+            }
+        }, [selectedClothes, myClothes]);
+
+        const activeCat = CATEGORIES.find(c => c.key === activeCategory);
+        const activeTypeIds = activeCat?.typeIds ?? [];
+
         return (
-            <>
-                {CLOTHING_TYPES.map(type => {
-                    const prendasDelTipo = myClothes.filter(c => c.typeId === type.id);
-                    if (prendasDelTipo.length === 0) return null;
+            <div className="flex flex-col" style={{ height: '400px' }}>
 
-                    const gruposBloqueados = Object.entries(EXCLUSION_GROUPS)
-                        .filter(([, ids]) => ids.includes(type.id) && blocked.has(type.id));
-                    const tipoEstaBloqueado = blocked.has(type.id);
+                {/* ── Zone 1: Category Navigation Bar ───────────────────────── */}
+                <div
+                    className="flex border-b border-[#3a3530] flex-shrink-0 overflow-x-auto"
+                    style={{ scrollbarWidth: 'none' }}
+                >
+                    {visibleCategories.map(cat => {
+                        const isBlocked = isCategoryFullyBlocked(cat, blocked);
+                        const isActive  = activeCategory === cat.key;
+                        const hasSelection = cat.typeIds.some(tid =>
+                            selectedClothes.some(c => c.typeId === tid)
+                        );
 
-                    return (
-                        <div key={type.id}>
-                            <p className={`text-[10px] font-semibold tracking-[0.2em] uppercase mb-2 transition-colors duration-200 ${tipoEstaBloqueado ? 'text-[#4a4540]' : 'text-[#8a7d6e]'}`}>
-                                {type.label}
-                                {tipoEstaBloqueado && (
-                                    <span className="ml-2 text-[8px] tracking-[0.1em] text-[#3a3530] normal-case">— no disponible</span>
+                        return (
+                            <button
+                                key={cat.key}
+                                type="button"
+                                onClick={() => { if (!isBlocked) setActiveCategory(cat.key); }}
+                                className={`
+                                    flex flex-col items-center gap-1 px-3 py-2.5 min-w-[52px]
+                                    transition-all duration-300 border-b-2 outline-none
+                                    ${isActive
+                                        ? 'border-[#c49a6c] text-[#c49a6c] bg-[#1a1816]'
+                                        : 'border-transparent text-[#8a7d6e] hover:bg-[#2a2622]'}
+                                    ${isBlocked
+                                        ? 'opacity-30 cursor-not-allowed pointer-events-none'
+                                        : 'cursor-pointer'}
+                                `}
+                            >
+                                <div className="w-5 h-5 flex-shrink-0">
+                                    {cat.icon}
+                                </div>
+                                <span className="text-[8px] tracking-widest uppercase font-light whitespace-nowrap">
+                                    {cat.label}
+                                </span>
+                                {hasSelection && (
+                                    <div className="w-1 h-1 rounded-full bg-[#c49a6c]" />
                                 )}
-                            </p>
-                            <div className="grid grid-cols-4 gap-2">
-                                {prendasDelTipo.map(clothe => {
-                                    const seleccionada = selectedClothes.find(c => c.id === clothe.id);
-                                    const estaBlockeada = !seleccionada && blocked.has(clothe.typeId);
+                            </button>
+                        );
+                    })}
+                </div>
 
-                                    return (
-                                        <div
-                                            key={clothe.id}
-                                            onClick={() => toggleClothe(clothe)}
-                                            title={estaBlockeada ? "No compatible con tu selección actual" : clothe.name}
-                                            className={`
-                                                cursor-pointer border aspect-square overflow-hidden
-                                                transition-all duration-300 relative
-                                                ${seleccionada
-                                                ? 'border-[#c49a6c] ring-1 ring-[#c49a6c] brightness-110 scale-95'
-                                                : estaBlockeada
-                                                    ? 'border-[#2a2622] opacity-20 cursor-not-allowed grayscale'
-                                                    : 'border-[#3a3530] hover:border-[#4a4540] opacity-60 hover:opacity-80'
-                                            }
-                                            `}
-                                        >
-                                            {/* Checkmark si está seleccionada */}
-                                            {seleccionada && (
-                                                <div className="absolute inset-0 bg-[#c49a6c]/20 z-10 flex items-center justify-center pointer-events-none">
-                                                    <span className="text-[#c49a6c] text-lg">✓</span>
-                                                </div>
+                {/* ── Zone 2: Garment Grid ───────────────────────────────────── */}
+                <div className="overflow-y-auto flex-1 py-3 space-y-4 px-1">
+                    {activeCat == null ? (
+                        <p className="text-[#4a4540] text-[10px] tracking-[0.2em] uppercase text-center mt-6">
+                            No hay prendas disponibles
+                        </p>
+                    ) : (
+                        CLOTHING_TYPES
+                            .filter(type => activeTypeIds.includes(type.id))
+                            .map(type => {
+                                const prendasDelTipo = myClothes.filter(c => c.typeId === type.id);
+                                if (prendasDelTipo.length === 0) return null;
+
+                                const tipoEstaBloqueado = blocked.has(type.id);
+
+                                return (
+                                    <div key={type.id}>
+                                        <p className={`text-[10px] font-semibold tracking-[0.2em] uppercase mb-2 transition-colors duration-200 ${tipoEstaBloqueado ? 'text-[#4a4540]' : 'text-[#8a7d6e]'}`}>
+                                            {type.label}
+                                            {tipoEstaBloqueado && (
+                                                <span className="ml-2 text-[8px] tracking-[0.1em] text-[#3a3530] normal-case">— no disponible</span>
                                             )}
-                                            {/* Icono de bloqueo si está bloqueada */}
-                                            {estaBlockeada && (
-                                                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                                                    <svg className="w-4 h-4 text-[#3a3530]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                    </svg>
-                                                </div>
-                                            )}
-                                            {clothe.image_url
-                                                ? <img src={clothe.image_url} className="w-full h-full object-cover" />
-                                                : <div className="w-full h-full flex items-center justify-center bg-[#2a2622]">
-                                                    <span className="text-[#4a4540] text-[8px] text-center px-1">{clothe.name}</span>
-                                                </div>
-                                            }
+                                        </p>
+                                        <div className="grid grid-cols-4 gap-2">
+                                            {prendasDelTipo.map(clothe => {
+                                                const seleccionada = selectedClothes.find(c => c.id === clothe.id);
+                                                const estaBlockeada = !seleccionada && blocked.has(clothe.typeId);
+
+                                                return (
+                                                    <div
+                                                        key={clothe.id}
+                                                        onClick={() => toggleClothe(clothe)}
+                                                        title={estaBlockeada ? "No compatible con tu selección actual" : clothe.name}
+                                                        className={`
+                                                            cursor-pointer border aspect-square overflow-hidden
+                                                            transition-all duration-300 relative
+                                                            ${seleccionada
+                                                                ? 'border-[#c49a6c] ring-1 ring-[#c49a6c] brightness-110 scale-95'
+                                                                : estaBlockeada
+                                                                    ? 'border-[#2a2622] opacity-20 cursor-not-allowed grayscale'
+                                                                    : 'border-[#3a3530] hover:border-[#4a4540] opacity-60 hover:opacity-80'
+                                                            }
+                                                        `}
+                                                    >
+                                                        {/* Checkmark si está seleccionada */}
+                                                        {seleccionada && (
+                                                            <div className="absolute inset-0 bg-[#c49a6c]/20 z-10 flex items-center justify-center pointer-events-none">
+                                                                <span className="text-[#c49a6c] text-lg">✓</span>
+                                                            </div>
+                                                        )}
+                                                        {/* Icono de bloqueo si está bloqueada */}
+                                                        {estaBlockeada && (
+                                                            <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                                                                <svg className="w-4 h-4 text-[#3a3530]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                                                </svg>
+                                                            </div>
+                                                        )}
+                                                        {clothe.image_url
+                                                            ? <img src={clothe.image_url} alt={clothe.name} className="w-full h-full object-cover" />
+                                                            : <div className="w-full h-full flex items-center justify-center bg-[#2a2622]">
+                                                                <span className="text-[#4a4540] text-[8px] text-center px-1">{clothe.name}</span>
+                                                              </div>
+                                                        }
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    );
-                })}
-            </>
+                                    </div>
+                                );
+                            })
+                    )}
+                </div>
+            </div>
         );
     };
 
