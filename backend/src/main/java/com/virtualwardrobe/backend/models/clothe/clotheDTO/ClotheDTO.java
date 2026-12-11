@@ -1,5 +1,6 @@
 package com.virtualwardrobe.backend.models.clothe.clotheDTO;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -34,10 +35,33 @@ public class ClotheDTO {
     @Min(value = 1, message = "Debe ingresar un fit")
     private Integer fitId;
 
-    @NotBlank(message = "Debe tener una foto")
+    // Foto principal. Opcional si se envia la lista "images".
     private String image_url;
+
+    // Todas las fotos de la prenda (la primera es la portada).
+    @Size(max = 10, message = "Una prenda puede tener como maximo 10 fotos")
+    private List<String> images;
 
     @Min(value = 1, message = "El nivel de preferencia debe ser al menos 1")
     @Max(value = 100, message = "El nivel de preferencia no puede superar 100")
     private int preferenceLevel;
+
+    @JsonIgnore
+    @AssertTrue(message = "Debe tener al menos una foto")
+    public boolean isTieneFoto() {
+        return (image_url != null && !image_url.isBlank())
+                || (images != null && images.stream().anyMatch(i -> i != null && !i.isBlank()));
+    }
+
+    // Devuelve la lista final de fotos: usa "images" si vino, si no, la image_url sola.
+    public List<String> resolverImagenes() {
+        java.util.List<String> result = new java.util.ArrayList<>();
+        if (images != null) {
+            images.stream().filter(i -> i != null && !i.isBlank()).forEach(result::add);
+        }
+        if (result.isEmpty() && image_url != null && !image_url.isBlank()) {
+            result.add(image_url);
+        }
+        return result;
+    }
 }

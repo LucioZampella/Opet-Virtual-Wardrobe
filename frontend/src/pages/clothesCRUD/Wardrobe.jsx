@@ -8,6 +8,10 @@ import { FAQ_QUESTIONS } from "../../constants/faqOptions.js";
 import toast from "react-hot-toast";
 import Spinner from "../../components/Spinner.jsx";
 import { API_URL } from "../../modules/config.js";
+import ImageGallery from "../../components/ImageGallery.jsx";
+import { getClotheImages } from "../../utils/clotheImages.js";
+
+const MAX_IMAGES = 10;
 
 const EmptyForm = {
     name:       "", // --> Por defecto arrancan vacios
@@ -17,6 +21,7 @@ const EmptyForm = {
     fitId:      "",
     colorIds: [],
     image_url:  "",
+    images:     [], // --> Todas las fotos; la primera es la portada
     preferenceLevel: 50,
 };
 
@@ -127,19 +132,55 @@ function Wardrobe() {
         return result.secure_url;
     };
 
-    const handleImageChange = async (e) => { // --> Maneja los cambios de imagenes
-        const file = e.target.files[0];
-        if (!file) return;
-        setUploading(true);
+    const handleImageChange = async (e) => { // --> Sube una o varias fotos y las agrega a la prenda
+        const files = Array.from(e.target.files || []);
+        e.target.value = ""; // --> Permite volver a elegir el mismo archivo
+        if (files.length === 0) return;
 
+        const disponibles = MAX_IMAGES - form.images.length;
+        if (disponibles <= 0) {
+            toast.error(`Máximo ${MAX_IMAGES} fotos por prenda`);
+            return;
+        }
+        if (files.length > disponibles) {
+            toast.error(`Solo se agregarán ${disponibles} foto(s), el máximo es ${MAX_IMAGES}`);
+        }
+
+        setUploading(true);
         try {
-            const url = await uploadImageToCloudinary(file);
-            setForm(prev => ({ ...prev, image_url: url }));
+            const results = await Promise.allSettled(
+                files.slice(0, disponibles).map(uploadImageToCloudinary)
+            );
+            const urls = results
+                .filter(r => r.status === "fulfilled" && r.value)
+                .map(r => r.value);
+            if (urls.length < results.length) {
+                toast.error("Algunas fotos no se pudieron subir");
+            }
+            setForm(prev => {
+                const images = [...prev.images, ...urls];
+                return { ...prev, images, image_url: images[0] || "" };
+            });
         } catch (error) {
             console.error("Error al subir la imagen: ", error);
+            toast.error("Error al subir las fotos");
         } finally {
             setUploading(false);
         }
+    };
+
+    const removeImage = (index) => { // --> Quita una foto de la prenda
+        setForm(prev => {
+            const images = prev.images.filter((_, i) => i !== index);
+            return { ...prev, images, image_url: images[0] || "" };
+        });
+    };
+
+    const makeCoverImage = (index) => { // --> Pone una foto como portada (la primera)
+        setForm(prev => {
+            const images = [prev.images[index], ...prev.images.filter((_, i) => i !== index)];
+            return { ...prev, images, image_url: images[0] };
+        });
     };
 
     const handleFormChange = (e) => { // --> Maneja los cambios en los atributos de la ropa
@@ -186,8 +227,8 @@ function Wardrobe() {
 
         if (isCreating) return;
 
-        if (!form.image_url) {
-            toast.error("Primero subí una foto de la prenda");
+        if (form.images.length === 0) {
+            toast.error("Primero subí al menos una foto de la prenda");
             return;
         }
 
@@ -202,7 +243,8 @@ function Wardrobe() {
                 },
                 body: JSON.stringify({
                     name:       form.name,
-                    image_url:  form.image_url,
+                    image_url:  form.images[0],
+                    images:     form.images,
                     typeId:     Number(form.typeId),
                     sizeId:     Number(form.sizeId),
                     materialId: Number(form.materialId),
@@ -234,6 +276,7 @@ function Wardrobe() {
         setForm({
             name:       clothe.name       || "",
             image_url:  clothe.image_url  || "",
+            images:     [...getClotheImages(clothe)],
             typeId:     clothe.typeId     || 0,
             sizeId:     clothe.sizeId     || 0,
             materialId: clothe.materialId || 0,
@@ -247,6 +290,11 @@ function Wardrobe() {
         e.preventDefault();
         if (isUpdating) return;
 
+        if (form.images.length === 0) {
+            toast.error("La prenda debe tener al menos una foto");
+            return;
+        }
+
         setIsUpdating(true);
 
         try {
@@ -258,7 +306,8 @@ function Wardrobe() {
                 },
                 body: JSON.stringify({
                     name:       form.name,
-                    image_url:  form.image_url,
+                    image_url:  form.images[0],
+                    images:     form.images,
                     typeId:     Number(form.typeId),
                     sizeId:     Number(form.sizeId),
                     materialId: Number(form.materialId),
@@ -524,6 +573,70 @@ function Wardrobe() {
     `;
 
 
+    // Campo de fotos compartido por los modales de crear y editar
+    const renderPhotosField = () => (
+        <div>
+            <label className={labelClass}>
+                Fotos de la prenda ({form.images.length}/{MAX_IMAGES})
+            </label>
+
+            {form.images.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                    {form.images.map((url, i) => (
+                        <div key={`${url}-${i}`} className="relative aspect-square border border-[#3a3530] group">
+                            <img src={url} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+
+                            {i === 0 ? (
+                                <span className="absolute bottom-0 left-0 right-0 bg-[#c49a6c] text-[#221f1c] text-[8px] font-semibold tracking-[0.15em] uppercase text-center py-0.5">
+                                    Portada
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => makeCoverImage(i)}
+                                    className="absolute bottom-0 left-0 right-0 bg-black/60 hover:bg-black/80 text-[#e8d5b0] text-[8px] tracking-[0.15em] uppercase text-center py-0.5 transition-colors"
+                                >
+                                    Hacer portada
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => removeImage(i)}
+                                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-800 text-[#e8d5b0] text-[10px] flex items-center justify-center transition-colors"
+                                aria-label="Quitar foto"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Input de archivo --> permite elegir varias fotos a la vez */}
+            {form.images.length < MAX_IMAGES && (
+                <label className={`
+                    flex items-center justify-center gap-2 w-full py-3 border border-dashed border-[#4a4540]
+                    text-[#8a7d6e] text-[10px] tracking-[0.2em] uppercase transition-all duration-300
+                    ${uploading ? "opacity-50 cursor-wait" : "cursor-pointer hover:border-[#c49a6c] hover:text-[#c49a6c]"}
+                `}>
+                    {uploading ? <><Spinner color="#c49a6c" /> Subiendo...</> : (form.images.length === 0 ? "+ Subir fotos" : "+ Agregar más fotos")}
+                    <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleImageChange}
+                        disabled={uploading}
+                        className="hidden"
+                    />
+                </label>
+            )}
+            <p className="text-[#4a4540] text-[9px] tracking-wide mt-1">
+                La portada es la que se usa en outfits y publicaciones. Podés seleccionar varias fotos a la vez.
+            </p>
+        </div>
+    );
+
     return (
         <div className="min-h-screen bg-[#2a2622]">
             <Navbar />
@@ -661,22 +774,12 @@ function Wardrobe() {
                                 "
                             >
                                 {/* Imagen de la prenda */}
-                                <div className="relative aspect-square bg-[#2a2622]">
-                                    {clothe.image_url
-                                        ? <img
-                                            src={clothe.image_url}
-                                            alt={clothe.name}
-                                            className="w-full h-full object-cover"
-                                        />
-                                        : /* Si no hay imagen, se muestra un placeholder */
-                                        <div className="w-full h-full flex items-center justify-center">
-                                            <svg className="w-8 h-8 text-[#3a3530]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
-                                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                            </svg>
-                                        </div>
-                                    }
-                                </div>
+                                {/* Fotos de la prenda: carrusel + click para verlas en grande */}
+                                <ImageGallery
+                                    images={getClotheImages(clothe)}
+                                    alt={clothe.name}
+                                    className="aspect-square"
+                                />
 
                                 {/* Info y acciones */}
                                 <div className="p-3 flex flex-col gap-2">
@@ -757,27 +860,7 @@ function Wardrobe() {
                         <form onSubmit={createClothe} className="flex flex-col gap-6">
 
                             {/* Foto de la prenda */}
-                            <div>
-                                <label className={labelClass}>Foto de la prenda</label>
-
-                                {/* Si ya subió la foto, se muestra */}
-                                {form.image_url && (
-                                    <img
-                                        src={form.image_url}
-                                        alt="Preview"
-                                        className="w-full h-48 object-cover mb-3 border border-[#3a3530]"
-                                    />
-                                )}
-
-                                {/* Input de archivo --> al cambiar llama a handleImageChange */}
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleImageChange}
-                                    disabled={uploading}
-                                    className="text-[#6b6258] text-xs w-full"
-                                />
-                            </div>
+                            {renderPhotosField()}
 
                             {/* Nombre de la prenda */}
                             <div>
@@ -916,19 +999,7 @@ function Wardrobe() {
                         <form onSubmit={updateClothe} className="flex flex-col gap-6">
 
                             {/* Foto --> si ya tiene imagen la mostramos como preview */}
-                            <div>
-                                <label className={labelClass}>Foto de la prenda</label>
-                                {form.image_url && (
-                                    <img src={form.image_url} alt="Preview"
-                                         className="w-full h-48 object-cover mb-3 border border-[#3a3530]"/>
-                                )}
-                                <input
-                                    type="file" accept="image/*"
-                                    onChange={handleImageChange}
-                                    disabled={uploading}
-                                    className="text-[#6b6258] text-xs w-full"
-                                />
-                            </div>
+                            {renderPhotosField()}
 
                             <div>
                                 <label className={labelClass}>Nombre</label>

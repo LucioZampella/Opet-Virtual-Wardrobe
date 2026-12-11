@@ -52,7 +52,11 @@ public class ClotheService {
         c.setUser(user);
         c.setName(dto.getName());
         c.setFitId(dto.getFitId());
-        c.setImage_url(dto.getImage_url());
+        List<String> imagenes = dto.resolverImagenes();
+        if (c.getImages() == null) c.setImages(new java.util.ArrayList<>());
+        c.getImages().clear();
+        c.getImages().addAll(imagenes);
+        c.setImage_url(imagenes.get(0));
         c.setMaterialId(dto.getMaterialId());
         c.setSizeId(dto.getSizeId());
         c.setTypeId(dto.getTypeId());
@@ -77,7 +81,11 @@ public class ClotheService {
 
         c.setName(dto.getName());
         c.setFitId(dto.getFitId());
-        c.setImage_url(dto.getImage_url());
+        List<String> imagenes = dto.resolverImagenes();
+        if (c.getImages() == null) c.setImages(new java.util.ArrayList<>());
+        c.getImages().clear();
+        c.getImages().addAll(imagenes);
+        c.setImage_url(imagenes.get(0));
         c.setMaterialId(dto.getMaterialId());
         c.setSizeId(dto.getSizeId());
         c.setTypeId(dto.getTypeId());
@@ -126,6 +134,7 @@ public class ClotheService {
         dto.setName(c.getName());
         dto.setFitId(c.getFitId());
         dto.setImage_url(c.getImage_url());
+        dto.setImages(c.getImages());
         dto.setMaterialId(c.getMaterialId());
         dto.setSizeId(c.getSizeId());
         dto.setTypeId(c.getTypeId());
