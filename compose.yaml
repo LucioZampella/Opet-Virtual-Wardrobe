@@ -26,6 +26,7 @@ services:
       SPRING_MAIL_USERNAME: ${SMTP_USERNAME}
       SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      WEBSOCKET_ALLOWED_ORIGINS: ${WEBSOCKET_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "8080:8080"
     depends_on:

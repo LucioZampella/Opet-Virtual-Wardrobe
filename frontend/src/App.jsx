@@ -12,6 +12,9 @@ import Store from "./pages/storeCRUD/Store.jsx";
 import OutfitBuilder from "./pages/outfitCRUD/OutfitBuilder.jsx";
 import Search from "./pages/searching/Search.jsx";
 import SearchFeed from "./pages/searching/SearchFeed.jsx";
+import Chats from "./pages/chat/Chats.jsx";
+import SocketProvider from "./modules/socket/SocketProvider.jsx";
+import ChatProvider from "./modules/chat/ChatProvider.jsx";
 
 
 
@@ -43,7 +46,10 @@ function App() {
         <BrowserRouter>
             {/* Importo  react toast */}
 
-            <Toaster position="bottom-center" />
+            <Toaster position="bottom-center" containerStyle={{ bottom: 80 }} />
+            {/* Conexión en tiempo real (chat y notificaciones) mientras haya sesión */}
+            <SocketProvider token={token}>
+            <ChatProvider token={token}>
             <Routes>
                 {/* Rutas Públicas */}
                 <Route path="/login" element={
@@ -65,9 +71,13 @@ function App() {
                 <Route path="/store" element={token ? <Store /> : <Navigate to="/login" />} />
                 <Route path="/outfit-builder" element={token ? <OutfitBuilder /> : <Navigate to="/login" />} />
                 <Route path="/search" element={token ? <SearchFeed /> : <Navigate to="/login" />} />
+                <Route path="/chats" element={token ? <Chats /> : <Navigate to="/login" />} />
+                <Route path="/chats/:conversationId" element={token ? <Chats /> : <Navigate to="/login" />} />
 
                 <Route path="*" element={<Navigate to={token ? "/feed" : "/login"} />} />
             </Routes>
+            </ChatProvider>
+            </SocketProvider>
         </BrowserRouter>
     );
 }
