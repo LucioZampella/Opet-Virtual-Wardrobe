@@ -4,6 +4,7 @@ import {useNavigate} from "react-router-dom"; // --> Herramienta que oculta/mues
 import {useState} from "react"; // --> Recuerda lo que el usuario va tecleando
 import toast from "react-hot-toast";
 import { useAuth } from "../../modules/useAuth.js";
+import { API_URL } from "../../modules/config.js";
 function Login({onLoginSuccess}) {
 
     const [username, setUsername] = useState('');       //--> Variable email y funcion setEmail para modificarla
@@ -17,7 +18,7 @@ function Login({onLoginSuccess}) {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://localhost:8080/usuarios/login", {
+            const response = await fetch(`${API_URL}/usuarios/login`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"}, //--> Le avisa a Java que se manda un JSON
                 body: JSON.stringify({ username, password })

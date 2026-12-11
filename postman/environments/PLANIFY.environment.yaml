@@ -1,0 +1,11 @@
+name: PLANIFY
+values:
+  - key: tokenDev1
+    secret: true
+  - key: tokenDev2
+    secret: true
+  - key: eventId
+    value: ''
+  - key: baseUrl
+    value: ''
+color: 300

@@ -3,6 +3,7 @@ import {useState} from "react";
 import LocationPicker from "../../components/LocationPicker.jsx";
 import toast from "react-hot-toast";
 import Spinner from "../../components/Spinner.jsx";
+import { API_URL } from "../../modules/config.js";
 
 function SignUp() {
     const [username, setUsername] = useState('');
@@ -19,7 +20,7 @@ function SignUp() {
         event.preventDefault();
         setIsLoading(true);
         try {
-            const response = await fetch("http://localhost:8080/usuarios/signup", {
+            const response = await fetch(`${API_URL}/usuarios/signup`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"}, //--> Le avisa a Java que se manda un JSON
                 body: JSON.stringify({

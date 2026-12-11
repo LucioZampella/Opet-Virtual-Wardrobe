@@ -1,6 +1,7 @@
 // se concretan las llamadas al api
+import { API_URL as BASE_API_URL } from "../../../modules/config.js";
 
-const API_URL = "http://localhost:8080/outfit";
+const API_URL = `${BASE_API_URL}/outfit`;
 
 export const outfitService={
     //1 crear

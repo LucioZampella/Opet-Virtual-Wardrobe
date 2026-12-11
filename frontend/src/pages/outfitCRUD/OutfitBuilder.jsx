@@ -3,6 +3,7 @@ import Navbar from "../../components/Navbar.jsx";
 import { CLOTHING_TYPES, EXCLUSION_GROUPS, getBlockedTypeIds } from "../../constants/clotheOptions.js";
 import { useOutfit } from "./hooker/useOutfit.js";
 import toast from "react-hot-toast";
+import { API_URL } from "../../modules/config.js";
 
 
 // ─── SVG Icon Components ───────────────────────────────────────────────────
@@ -88,7 +89,7 @@ function OutfitBuilder() {
 
     const fetchMyClothes = async () => {
         try {
-            const response = await fetch("http://localhost:8080/clothes/my-clothes", {
+            const response = await fetch(`${API_URL}/clothes/my-clothes`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (response.ok) setMyClothes(await response.json());
