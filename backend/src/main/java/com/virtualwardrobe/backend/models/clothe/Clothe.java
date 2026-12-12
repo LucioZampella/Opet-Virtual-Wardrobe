@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -38,8 +39,18 @@ public class Clothe {
     @Column
     private String url_model;
 
+    // Foto principal (portada). Se mantiene sincronizada con images.get(0)
+    // para que outfits, feed, chats, etc. sigan funcionando igual.
     @Column(name = "image_url")
     private String image_url;
+
+    // Todas las fotos de la prenda, en orden (la primera es la portada).
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "clothe_images", joinColumns = @JoinColumn(name = "clothes_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "image_url", length = 1000)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private List<String> images = new ArrayList<>();
 
     @Column(name = "type_id")
     private int typeId;

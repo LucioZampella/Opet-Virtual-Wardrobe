@@ -7,6 +7,8 @@ import { useAuth } from "../../modules/useAuth.js";
 import { useApi } from "../../modules/useApi.js";
 import { useNavigate } from "react-router-dom";
 import { chatApi } from "../../modules/chat/chatApi.js";
+import ImageGallery from "../../components/ImageGallery.jsx";
+import { getClotheImages } from "../../utils/clotheImages.js";
 
 const EmptyForm = {
     price: "",
@@ -300,12 +302,12 @@ function Store() {
                     {storeListing.map(listing => (
                         <div key={listing.listingId}
                              className="border border-[#3a3530] bg-[#221f1c] hover:border-[#4a4540] transition-colors duration-300">
-                            {listing.clothe?.image_url
-                                ? <img src={listing.clothe.image_url} className="w-full aspect-square object-cover"/>
-                                : <div className="w-full aspect-square flex items-center justify-center bg-[#2a2622]">
-                                    <span className="text-[#3a3530] text-xs">Sin imagen</span>
-                                </div>
-                            }
+                            {/* Todas las fotos de la prenda: carrusel + click para verlas en grande */}
+                            <ImageGallery
+                                images={getClotheImages(listing.clothe)}
+                                alt={listing.clothe?.name}
+                                className="aspect-square"
+                            />
                             <div className="p-3 flex flex-col gap-1">
                                 <p className="text-[#e8d5b0] text-sm tracking-wide">{listing.clothe?.name}</p>
                                 <p className="text-[#c49a6c] text-xs tracking-[0.15em]">${listing.price}</p>
@@ -390,9 +392,21 @@ function Store() {
 
                             {/* Confirmación de selección */}
                             {selectedClothe && (
-                                <p className="text-[#c49a6c] text-[10px] tracking-[0.15em] mt-3">
-                                    ✓ {selectedClothe.name}
-                                </p>
+                                <div className="mt-3">
+                                    <p className="text-[#c49a6c] text-[10px] tracking-[0.15em]">
+                                        ✓ {selectedClothe.name} · {getClotheImages(selectedClothe).length} foto(s)
+                                    </p>
+                                    {/* Vista previa de todas las fotos que se van a publicar */}
+                                    <div className="flex gap-1.5 mt-2 overflow-x-auto">
+                                        {getClotheImages(selectedClothe).map((url, i) => (
+                                            <img key={i} src={url} alt={`${selectedClothe.name} ${i + 1}`}
+                                                 className="w-12 h-12 object-cover border border-[#3a3530] flex-shrink-0"/>
+                                        ))}
+                                    </div>
+                                    <p className="text-[#4a4540] text-[9px] tracking-wide mt-1">
+                                        Para agregar o cambiar fotos, editá la prenda desde tu ropero.
+                                    </p>
+                                </div>
                             )}
                         </div>
 
