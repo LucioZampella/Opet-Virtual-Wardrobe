@@ -16,4 +16,6 @@ public class ListingResponseDTO {
     private String description;
     private StoreStatus status;
     private LocalDate date;
+    private Double latitude;
+    private Double longitude;
 }

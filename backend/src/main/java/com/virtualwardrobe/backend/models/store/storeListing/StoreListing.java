@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.locationtech.jts.geom.Point;
 
 import java.time.LocalDate;
 import java.util.Date;
@@ -44,6 +45,20 @@ public class StoreListing {
 
     @Column(name = "date_listed")
     private LocalDate date;
+
+    @JsonIgnore
+    @Column(name = "location", columnDefinition = "geometry(Point, 4326)")
+    private Point location;
+
+    @Transient
+    public Double getLatitude() {
+        return location != null ? location.getY() : null;
+    }
+
+    @Transient
+    public Double getLongitude() {
+        return location != null ? location.getX() : null;
+    }
 
 }
 

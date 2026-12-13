@@ -9,12 +9,16 @@ import { useNavigate } from "react-router-dom";
 import { chatApi } from "../../modules/chat/chatApi.js";
 import ImageGallery from "../../components/ImageGallery.jsx";
 import { getClotheImages } from "../../utils/clotheImages.js";
+import LocationPicker from "../../components/LocationPicker.jsx";
+import StoreMap from "../../components/StoreMap.jsx";
 
 const EmptyForm = {
     price: "",
     name: "",
     description: "",
     status: STATUS.ACTIVE,
+    latitude: null,
+    longitude: null,
 };
 
 
@@ -34,6 +38,8 @@ function Store() {
     const [form, setForm] = useState(EmptyForm);
     const [loading, setLoading] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false); // <-- estado de carga al publicar
+    const [showMap, setShowMap] = useState(false);
+    const [selectedDetailListing, setSelectedDetailListing] = useState(null);
     const [filters, setFilters] = useState({
         min: 0,
         max: 10000001,
@@ -43,6 +49,9 @@ function Store() {
         fitId: "",
         colorId: [],
         name: "",
+        lat: null,
+        lng: null,
+        radiusKm: 10,
     })
 
     // Abre (o crea) el chat con el vendedor de la publicación.
@@ -85,7 +94,9 @@ function Store() {
         setLoading(true);
         try {
             const params = new URLSearchParams();
+            const hasCoords = newFilters.lat !== null && newFilters.lng !== null;
             Object.keys(newFilters).forEach(key => {
+                if (key === "radiusKm" && !hasCoords) return;
                 const value = newFilters[key];
                 if (value !== "" && value !== null && value !== undefined) {
                     if (Array.isArray(value)) {
@@ -101,14 +112,15 @@ function Store() {
             if (response.ok) {
                 const data = await response.json();
                 setStoreListing(data);
-                toast.success("Filtro aplicado")
+                toast.success("Filtro aplicado");
             } else {
-                const errorData = await response.json();
-                console.error("DETALLE DEL ERROR 500 DESDE EL BACKEND:", errorData);
+                const errorText = await response.text();
+                console.error("Error al filtrar:", response.status, errorText);
+                toast.error("No se pudo aplicar el filtro");
             }
         } catch (error) {
             console.error("Error al filtrar: ", error);
-            toast.error(error)
+            toast.error(error?.message || "Error al filtrar");
         } finally {
             setLoading(false);
         }
@@ -132,12 +144,25 @@ function Store() {
         setForm(prev => ({ ...prev, [name]: value }));
     };
 
+    const hasActiveFilters = (f) => {
+        return Boolean(
+            (f.name && f.name.trim() !== "") ||
+            f.typeId !== "" ||
+            f.sizeId !== "" ||
+            f.materialId !== "" ||
+            f.fitId !== "" ||
+            (Array.isArray(f.colorId) && f.colorId.length > 0) ||
+            Number(f.min) > 0 ||
+            Number(f.max) < 10000001 ||
+            (f.lat !== null && f.lng !== null)
+        );
+    };
+
     const handleFilterChange = (e) => {
         const {name, value} = e.target;
         const newFilters = {...filters, [name]: value};
         setFilters(newFilters);
-        const hayAlgunFiltro = Object.values(newFilters).some(v => v !== "");
-        if (hayAlgunFiltro) {
+        if (hasActiveFilters(newFilters)) {
             fetchWithFilters(newFilters);
         } else {
             fetchAllListings()
@@ -145,10 +170,56 @@ function Store() {
     }
 
     const handleSearching = (searchValue) => {
-        setFilters(prev => ({...prev, name: searchValue}));
-        const newFilters = {...filters, name: searchValue}
-        if (searchValue.trim() !== "") {
-            fetchWithFilters(newFilters)
+        const newFilters = {...filters, name: searchValue};
+        setFilters(newFilters);
+        if (hasActiveFilters(newFilters)) {
+            fetchWithFilters(newFilters);
+        } else {
+            fetchAllListings();
+        }
+    };
+
+    const applyLocationFilter = (lat, lng, radiusKm = filters.radiusKm) => {
+        const newFilters = { ...filters, lat, lng, radiusKm: Number(radiusKm) };
+        setFilters(newFilters);
+        fetchWithFilters(newFilters);
+    };
+
+    const handleUseMyLocation = () => {
+        if (!navigator.geolocation) {
+            toast.error("Tu navegador no soporta geolocalización");
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setShowMap(true);
+                applyLocationFilter(pos.coords.latitude, pos.coords.longitude, filters.radiusKm);
+            },
+            (err) => {
+                if (err?.code === 1) {
+                    toast.error("Ubicación bloqueada en el navegador. Habilitala junto a la URL o marcá un punto en el mapa.");
+                } else {
+                    toast.error("No se pudo obtener tu ubicación. Podés marcarla en el mapa.");
+                }
+                setShowMap(true);
+            }
+        );
+    };
+
+    const handleRadiusChange = (e) => {
+        const radiusKm = Number(e.target.value);
+        const newFilters = { ...filters, radiusKm };
+        setFilters(newFilters);
+        if (newFilters.lat !== null && newFilters.lng !== null) {
+            fetchWithFilters(newFilters);
+        }
+    };
+
+    const clearLocationFilter = () => {
+        const newFilters = { ...filters, lat: null, lng: null };
+        setFilters(newFilters);
+        if (hasActiveFilters(newFilters)) {
+            fetchWithFilters(newFilters);
         } else {
             fetchAllListings();
         }
@@ -166,6 +237,8 @@ function Store() {
                     name: form.name,
                     description: form.description,
                     status: form.status,
+                    latitude: form.latitude,
+                    longitude: form.longitude,
                 })
             });
             if (response.ok) {
@@ -194,6 +267,8 @@ function Store() {
             price: StoreListing.price || 0,
             description: StoreListing.description || "",
             status: StoreListing.status || STATUS.ACTIVE,
+            latitude: StoreListing.latitude ?? null,
+            longitude: StoreListing.longitude ?? null,
         });
     };
 
@@ -206,7 +281,9 @@ function Store() {
                     name: form.name,
                     price: Number(form.price),
                     description: form.description,
-                    status: form.status
+                    status: form.status,
+                    latitude: form.latitude,
+                    longitude: form.longitude,
                 })
             });
             if (response.ok) {
@@ -292,6 +369,69 @@ function Store() {
                     placeholder="BUSCAR..."
                 />
 
+                {/* Barra de filtro geográfico y vista mapa */}
+                <div className="mt-4 p-3 border border-[#3a3530] bg-[#221f1c] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={handleUseMyLocation}
+                            className="px-3 py-1.5 border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c] hover:text-[#221f1c] text-[10px] tracking-[0.15em] uppercase transition-all duration-300"
+                        >
+                            Cerca mío
+                        </button>
+
+                        <select
+                            value={filters.radiusKm}
+                            onChange={handleRadiusChange}
+                            className="bg-[#2a2622] border border-[#4a4540] text-[#e8d5b0] px-2 py-1.5 text-[10px] tracking-[0.1em] uppercase outline-none focus:border-[#c49a6c]"
+                        >
+                            <option value={1}>1 km</option>
+                            <option value={5}>5 km</option>
+                            <option value={10}>10 km</option>
+                            <option value={25}>25 km</option>
+                            <option value={50}>50 km</option>
+                        </select>
+
+                        {filters.lat !== null && filters.lng !== null && (
+                            <button
+                                type="button"
+                                onClick={clearLocationFilter}
+                                className="px-2.5 py-1.5 border border-[#4a4540] text-[#8a7d6e] hover:border-red-900 hover:text-red-400 text-[10px] tracking-[0.1em] uppercase transition-colors"
+                            >
+                                Limpiar zona
+                            </button>
+                        )}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowMap(prev => !prev)}
+                        className={`px-3 py-1.5 border text-[10px] tracking-[0.15em] uppercase transition-all duration-300 ${
+                            showMap
+                                ? "bg-[#c49a6c] border-[#c49a6c] text-[#221f1c] font-semibold"
+                                : "border-[#4a4540] text-[#e8d5b0] hover:border-[#c49a6c]"
+                        }`}
+                    >
+                        {showMap ? "Ocultar mapa" : "Ver mapa"}
+                    </button>
+                </div>
+
+                {showMap && (
+                    <div className="mt-4">
+                        <StoreMap
+                            listings={storeListing}
+                            referenceLocation={
+                                filters.lat !== null && filters.lng !== null
+                                    ? { lat: filters.lat, lng: filters.lng }
+                                    : null
+                            }
+                            radiusKm={filters.radiusKm}
+                            onSelectReference={(lat, lng) => applyLocationFilter(lat, lng, filters.radiusKm)}
+                            onSelectListing={(listing) => setSelectedDetailListing(listing)}
+                        />
+                    </div>
+                )}
+
                 {loading && <p className="text-[#6b6258] text-xs text-center mt-10 animate-pulse">Cargando...</p>}
 
                 {!loading && storeListing.length === 0 && (
@@ -312,6 +452,14 @@ function Store() {
                                 <p className="text-[#e8d5b0] text-sm tracking-wide">{listing.clothe?.name}</p>
                                 <p className="text-[#c49a6c] text-xs tracking-[0.15em]">${listing.price}</p>
                                 <p className="text-[#6b6258] text-[10px] leading-relaxed">{listing.description}</p>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedDetailListing(listing)}
+                                    className="mt-2 py-1.5 border border-[#4a4540] text-[#8a7d6e] hover:border-[#c49a6c] hover:text-[#c49a6c] text-[9px] tracking-[0.2em] uppercase transition-all duration-300"
+                                >
+                                    Ver detalles
+                                </button>
 
                                 {listing.sellerId !== userId && listing.status === "ACTIVE" && (
                                     <button
@@ -350,7 +498,7 @@ function Store() {
 
             {/* Nueva Publicación Modal */}
             {showCreateListing && (
-                <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
+                <div className="fixed inset-0 bg-black/70 z-[1200] flex items-center justify-center p-6">
                     <div className="bg-[#221f1c] border border-[#3a3530] w-full max-w-md p-8 max-h-[90vh] overflow-y-auto">
                         <h3 className="text-[#e8d5b0] text-lg font-light tracking-widest mb-1">Nueva publicación</h3>
                         <div className="w-6 h-px bg-[#c49a6c] mb-8"></div>
@@ -434,6 +582,18 @@ function Store() {
                                         className={inputClass + " resize-none"}
                                     />
                                 </div>
+                                <div>
+                                    <label className={labelClass}>Ubicación de la prenda (opcional)</label>
+                                    <p className="text-[#6b6258] text-[10px] mb-1">
+                                        Hacé clic en el mapa para marcar dónde se encuentra la prenda. Si no elegís una, se usa la de tu perfil.
+                                    </p>
+                                    <LocationPicker
+                                        latitude={form.latitude}
+                                        longitude={form.longitude}
+                                        setLatitude={(lat) => setForm(prev => ({ ...prev, latitude: lat }))}
+                                        setLongitude={(lng) => setForm(prev => ({ ...prev, longitude: lng }))}
+                                    />
+                                </div>
                                 <div className="flex gap-4">
                                     <button
                                         type="submit"
@@ -468,8 +628,8 @@ function Store() {
 
             {/* Editar Publicación Modal */}
             {editingListing && (
-                <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
-                    <div className="bg-[#221f1c] border border-[#3a3530] w-full max-w-md p-8">
+                <div className="fixed inset-0 bg-black/70 z-[1200] flex items-center justify-center p-6">
+                    <div className="bg-[#221f1c] border border-[#3a3530] w-full max-w-md p-8 max-h-[90vh] overflow-y-auto">
                         <h3 className="text-[#e8d5b0] text-lg font-light tracking-widest mb-1">Editar publicación</h3>
                         <div className="w-6 h-px bg-[#c49a6c] mb-8"></div>
 
@@ -508,6 +668,15 @@ function Store() {
                                     <option value="PAUSED">Pausado</option>
                                 </select>
                             </div>
+                            <div>
+                                <label className={labelClass}>Ubicación</label>
+                                <LocationPicker
+                                    latitude={form.latitude}
+                                    longitude={form.longitude}
+                                    setLatitude={(lat) => setForm(prev => ({ ...prev, latitude: lat }))}
+                                    setLongitude={(lng) => setForm(prev => ({ ...prev, longitude: lng }))}
+                                />
+                            </div>
                             <div className="flex gap-4">
                                 <button
                                     type="submit"
@@ -524,6 +693,73 @@ function Store() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+            {/* Detalle de Publicación Modal */}
+            {selectedDetailListing && (
+                <div
+                    className="fixed inset-0 bg-black/70 z-[1200] flex items-center justify-center p-6"
+                    onClick={() => setSelectedDetailListing(null)}
+                >
+                    <div
+                        className="bg-[#221f1c] border border-[#3a3530] w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 className="text-[#e8d5b0] text-lg font-light tracking-widest">
+                                    {selectedDetailListing.clothe?.name || "Prenda"}
+                                </h3>
+                                <div className="w-6 h-px bg-[#c49a6c] mt-1"></div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDetailListing(null)}
+                                className="text-[#6b6258] hover:text-[#e8d5b0] text-xs tracking-widest uppercase"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <ImageGallery
+                            images={getClotheImages(selectedDetailListing.clothe)}
+                            alt={selectedDetailListing.clothe?.name}
+                            className="aspect-square mb-4"
+                        />
+
+                        <p className="text-[#c49a6c] text-base tracking-[0.15em] mb-2">
+                            ${selectedDetailListing.price}
+                        </p>
+                        <p className="text-[#8a7d6e] text-sm leading-relaxed mb-4">
+                            {selectedDetailListing.description}
+                        </p>
+
+                        {selectedDetailListing.latitude != null && selectedDetailListing.longitude != null && (
+                            <p className="text-[#6b6258] text-[10px] tracking-wide mb-4">
+                                Ubicación: {selectedDetailListing.latitude.toFixed(4)}, {selectedDetailListing.longitude.toFixed(4)}
+                            </p>
+                        )}
+
+                        <div className="flex gap-3">
+                            {selectedDetailListing.sellerId !== userId && selectedDetailListing.status === "ACTIVE" && (
+                                <button
+                                    type="button"
+                                    onClick={() => contactSeller(selectedDetailListing.listingId)}
+                                    disabled={contactingId === selectedDetailListing.listingId}
+                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                                >
+                                    {contactingId === selectedDetailListing.listingId ? "Abriendo..." : "Consultar"}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDetailListing(null)}
+                                className="flex-1 py-3 border border-[#4a4540] hover:border-[#6b6258] text-[#6b6258] text-xs tracking-[0.2em] uppercase transition-all duration-300"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
