@@ -2,6 +2,7 @@ package com.virtualwardrobe.backend.models.store.storeListing;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,11 +22,27 @@ public interface StoreListingRepositorie extends JpaRepository<StoreListing, Int
                   "(:materialId IS NULL OR p.clothe.materialId = :materialId) AND " +
                   "(:fitId IS NULL OR p.clothe.fitId = :fitId) AND " +
             "(COALESCE(:colorIds, NULL) IS NULL OR c.id IN :colorIds) AND " + // Usamos el ID del color
-                  "(:name IS NULL OR p.clothe.name LIKE CONCAT('%', :name, '%'))")
+                  "LOWER(p.clothe.name) LIKE :namePattern")
     List<StoreListing> filterByAll(Double min, Double max, Integer typeId, Integer sizeId, Integer materialId,
-                                   Integer fitId, List<Long> colorIds, String name);
+                                   Integer fitId, List<Long> colorIds, String namePattern);
 
     List<StoreListing> findAllByOrderByDateDesc();
 
     Optional<StoreListing> findByClotheId(int clothe_id);
+
+    @Query(value = "SELECT l.listing_id FROM store_listing l " +
+            "WHERE l.location IS NOT NULL " +
+            "AND ST_DWithin(" +
+            "CAST(l.location AS geography), " +
+            "CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography), " +
+            ":radiusMeters" +
+            ") " +
+            "ORDER BY ST_Distance(" +
+            "CAST(l.location AS geography), " +
+            "CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography)" +
+            ") ASC", nativeQuery = true)
+    List<Integer> findNearbyListingIds(
+            @Param("lat") double lat,
+            @Param("lng") double lng,
+            @Param("radiusMeters") double radiusMeters);
 }

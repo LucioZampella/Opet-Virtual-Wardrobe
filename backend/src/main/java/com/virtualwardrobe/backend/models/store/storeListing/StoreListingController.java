@@ -75,8 +75,11 @@ public class StoreListingController {
             @RequestParam(required = false) Integer fitId,
             @RequestParam(required = false) List<Long> colorIds,
             @RequestParam(required = false) String name,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lng,
+            @RequestParam(required = false) Double radiusKm,
     @RequestHeader("Authorization") String authHeader) {
-        return ResponseEntity.ok(service.filtrar(min, max, typeId, sizeId, materialId, fitId, colorIds, name));
+        return ResponseEntity.ok(service.filtrar(min, max, typeId, sizeId, materialId, fitId, colorIds, name, lat, lng, radiusKm));
     }
 }
 

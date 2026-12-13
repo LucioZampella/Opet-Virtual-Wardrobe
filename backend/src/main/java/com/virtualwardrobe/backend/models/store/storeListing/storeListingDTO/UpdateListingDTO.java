@@ -2,6 +2,8 @@ package com.virtualwardrobe.backend.models.store.storeListing.storeListingDTO;
 
 
 import com.virtualwardrobe.backend.models.store.storeListing.StoreStatus;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -23,4 +25,12 @@ public class UpdateListingDTO {
 
     @NotBlank(message = "Debe describir su producto")
     private String description;
+
+    @DecimalMin(value = "-90.0", message = "Latitud inválida")
+    @DecimalMax(value = "90.0", message = "Latitud inválida")
+    private Double latitude;
+
+    @DecimalMin(value = "-180.0", message = "Longitud inválida")
+    @DecimalMax(value = "180.0", message = "Longitud inválida")
+    private Double longitude;
 }
