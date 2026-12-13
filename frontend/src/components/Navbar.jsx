@@ -174,6 +174,10 @@ function Navbar() {
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
                     <span className="text-[9px] tracking-[0.15em] uppercase">Outfit</span>
                 </button>
+                <button onClick={() => navigate("/try-on")} className="flex flex-col items-center gap-1 text-[#6b6258] hover:text-[#c49a6c] transition-colors duration-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 5a2 2 0 10-2-2M12 5v1m0 0l8 6.5a1 1 0 01-.63 1.78H4.63A1 1 0 014 12.5L12 6zM6 14v6h12v-6"/></svg>
+                    <span className="text-[9px] tracking-[0.15em] uppercase">Probador</span>
+                </button>
                 <button onClick={() => navigate("/search")} className="flex flex-col items-center gap-1 text-[#6b6258] hover:text-[#c49a6c] transition-colors duration-300">
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
                     <span className="text-[9px] tracking-[0.15em] uppercase">Buscador</span>

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 export const QUEUES = {
     MESSAGES: "/user/queue/messages",
     NOTIFICATIONS: "/user/queue/notifications",
+    TRYON: "/user/queue/tryon",
 };
 
 export const SocketContext = createContext({

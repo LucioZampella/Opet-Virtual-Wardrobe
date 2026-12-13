@@ -12,6 +12,7 @@ import com.virtualwardrobe.backend.exceptions.ConversationException.Conversation
 import com.virtualwardrobe.backend.exceptions.ConversationException.InvalidConversationException;
 import com.virtualwardrobe.backend.exceptions.OutfitException.InvalidOutfitException;
 import com.virtualwardrobe.backend.exceptions.StoreException.InvalidStoreException;
+import com.virtualwardrobe.backend.exceptions.TryOnException.InvalidTryOnException;
 import com.virtualwardrobe.backend.exceptions.UserException.InvalidUserException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -74,6 +75,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidUserException.class)
     public ResponseEntity<String> handleUnauthorized(InvalidUserException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+    }
+
+    // --- Prueba virtual ---
+    @ExceptionHandler(InvalidTryOnException.class)
+    public ResponseEntity<String> handleInvalidTryOn(InvalidTryOnException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
     // --- Chat ---

@@ -1,6 +1,8 @@
 services:
   db:
-    image: postgres:16-alpine
+    # Postgres con la extensión PostGIS (la usa la búsqueda de publicaciones por ubicación)
+    image: postgis/postgis:16-3.5
+    platform: linux/amd64 # --> La imagen oficial solo existe para amd64; en Mac con chip M corre emulada
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -23,6 +25,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       GROQ_API_KEY: ${GROQ_API_KEY}
+      HF_TOKEN: ${HF_TOKEN:-}
       SPRING_MAIL_USERNAME: ${SMTP_USERNAME}
       SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
