@@ -9,6 +9,8 @@ import Feed from "./pages/Feed.jsx";
 import Friends from "./pages/Friends.jsx";
 import Wardrobe from "./pages/clothesCRUD/Wardrobe.jsx";
 import Store from "./pages/storeCRUD/Store.jsx";
+import PurchaseResult from "./pages/storeCRUD/PurchaseResult.jsx";
+import MyPurchases from "./pages/storeCRUD/MyPurchases.jsx";
 import OutfitBuilder from "./pages/outfitCRUD/OutfitBuilder.jsx";
 import Search from "./pages/searching/Search.jsx";
 import SearchFeed from "./pages/searching/SearchFeed.jsx";
@@ -69,6 +71,8 @@ function App() {
                 <Route path="/friends" element={token ? <Friends /> : <Navigate to="/login" />} />
                 <Route path="/wardrobe" element={token ? <Wardrobe /> : <Navigate to="/login" />} />
                 <Route path="/store" element={token ? <Store /> : <Navigate to="/login" />} />
+                <Route path="/store/purchase/result" element={token ? <PurchaseResult /> : <Navigate to="/login" />} />
+                <Route path="/store/purchases" element={token ? <MyPurchases /> : <Navigate to="/login" />} />
                 <Route path="/outfit-builder" element={token ? <OutfitBuilder /> : <Navigate to="/login" />} />
                 <Route path="/search" element={token ? <SearchFeed /> : <Navigate to="/login" />} />
                 <Route path="/chats" element={token ? <Chats /> : <Navigate to="/login" />} />

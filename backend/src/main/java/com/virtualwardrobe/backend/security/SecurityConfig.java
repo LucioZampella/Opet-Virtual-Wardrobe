@@ -54,6 +54,8 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/profile/**").authenticated()
                         .requestMatchers("/websocket/**").permitAll()
                         .requestMatchers("/api/weather/**").permitAll()
+                        // Webhook de Mercado Pago: no trae JWT. El estado se verifica siempre contra la API de MP.
+                        .requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll()
                         .requestMatchers("/api/friends/**").authenticated()  // más específico primero
                         .requestMatchers("/api/notifications/**").authenticated()
                         .requestMatchers("/api/**").authenticated()

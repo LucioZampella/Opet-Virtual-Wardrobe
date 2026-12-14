@@ -28,6 +28,11 @@ public interface StoreListingRepositorie extends JpaRepository<StoreListing, Int
 
     List<StoreListing> findAllByOrderByDateDesc();
 
+    // Bloquea la fila de la publicación (SELECT ... FOR UPDATE) mientras se decide una compra,
+    // para que dos pagos simultáneos no puedan vender la misma prenda. Requiere transacción activa.
+    @Query(value = "SELECT listing_id FROM store_listing WHERE listing_id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Integer> lockById(@Param("id") int listingId);
+
     Optional<StoreListing> findByClotheId(int clothe_id);
 
     @Query(value = "SELECT l.listing_id FROM store_listing l " +
