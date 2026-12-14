@@ -173,10 +173,11 @@ function OutfitBuilder() {
             toast.error("Seleccioná al menos una prenda");
             return;
         }
-        await createOutfit({
+        const ok = await createOutfit({
             name: outfitName,
             clothesIds: selectedClothes.map(c => c.id)
         }, token);
+        if (!ok) return;
         await fetchMyOutfits();
         setShowCreateState(false);
         setSelectedClothes([]);
@@ -189,10 +190,11 @@ function OutfitBuilder() {
             toast.error("Seleccioná al menos una prenda");
             return;
         }
-        await updateOutfit(editingOutfit.id, {
+        const ok = await updateOutfit(editingOutfit.id, {
             name: outfitName,
             clothesIds: selectedClothes.map(c => c.id)
         }, token);
+        if (!ok) return;
         await fetchMyOutfits();
         setEditingOutfit(null);
         setSelectedClothes([]);

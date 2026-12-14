@@ -11,8 +11,10 @@ export const useOutfit = () => {
         try {
             await outfitService.create(outfitData, token);
             toast.success("¡Outfit creado con éxito!");
+            return true; // --> el que llama sabe si salió bien (para cerrar el modal solo en ese caso)
         } catch (err) {
             toast.error(err.message, { icon: '⚠️' });
+            return false;
         } finally {
             setLoading(false);
         }
@@ -36,8 +38,10 @@ export const useOutfit = () => {
         try {
             await outfitService.update(id, outfitData, token);
             toast.success("Outfit actualizado correctamente");
+            return true; // --> el que llama sabe si salió bien (para cerrar el modal solo en ese caso)
         } catch (err) {
             toast.error(err.message, { icon: '⚠️' });
+            return false;
         } finally {
             setLoading(false);
         }
@@ -49,8 +53,10 @@ export const useOutfit = () => {
         try {
             await outfitService.delete(id, token);
             toast.success("Outfit eliminado");
+            return true; // --> el que llama sabe si salió bien (para cerrar el modal solo en ese caso)
         } catch (err) {
             toast.error("Error al eliminar: " + err.message);
+            return false;
         } finally {
             setLoading(false);
         }
