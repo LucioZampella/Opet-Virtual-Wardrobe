@@ -315,7 +315,7 @@ function Store() {
                 setEditingListing(null);
                 setForm(EmptyForm);
             } else {
-                const errorMsg = response.text();
+                const errorMsg = await response.text();
                 console.error("No se pudo editar la prenda: ", errorMsg);
                 toast.error(errorMsg)
             }
@@ -331,7 +331,7 @@ function Store() {
                 setStoreListing(prev => prev.filter(l => l.listingId !== listingId));
                 toast.success("Venta eliminada")
             } else {
-                const errorMsg = response.text();
+                const errorMsg = await response.text();
                 console.error("No se pudo eliminar la venta: ", errorMsg);
                 toast.error(errorMsg)
             }
