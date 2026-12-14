@@ -37,7 +37,7 @@ function MyProfile() {
 
     useEffect(() => {
         apiFetch(`/api/stats/user/${userId}`)
-            .then(res => res.json())
+            .then(res => (res.ok ? res.json() : null)) // --> si la cuenta es privada el back devuelve 403 y no se muestran
             .then(data => setStats(data))
             .catch(err => console.error("Error cargando stats", err));
     }, [userId]);
@@ -85,6 +85,9 @@ function MyProfile() {
         }
     }, [userId, loggedUserId]);
 
+    // --> Se incrementa cuando el usuario sigue / deja de seguir, para recargar los contadores
+    const [friendsVersion, setFriendsVersion] = useState(0);
+
     useEffect(() => {
         if (!userId) return;
 
@@ -117,7 +120,7 @@ function MyProfile() {
         };
 
         fetchFriendsData();
-    }, [userId]); // Quitamos token de acá porque apiFetch ya lo maneja internamente o lo saca del contexto
+    }, [userId, friendsVersion]); // Quitamos token de acá porque apiFetch ya lo maneja internamente o lo saca del contexto
 
     const logOut = (e) => {
         e.preventDefault();
@@ -128,7 +131,7 @@ function MyProfile() {
     const eliminateProfile = async () => {
         if (!window.confirm("¿Estás seguro que querés eliminar tu cuenta?")) return;
         try {
-            const response = apiFetch (`usuarios/{$userId]`, { method: "DELETE"});
+            const response = await apiFetch(`/usuarios/${userId}`, { method: "DELETE" }); // --> antes la URL estaba mal armada y faltaba el await
             if (response.ok) {
                 toast.success("Usuario eliminado");
                 clearSession();
@@ -547,6 +550,7 @@ transition-opacity duration-300">
                                     currentUserId={loggedUserId}  // Tu ID (el que está logueado)
                                     profileUserId={userId}        // El ID del perfil que estás visitando
                                     isPrivate={user.isPrivate}
+                                    onChange={() => setFriendsVersion(v => v + 1)}
                                 />
                             )}
                         </div>
@@ -1089,7 +1093,6 @@ transition-all duration-300
                 </div>
                 )}
                 </div>
-                )
             </div> // Cierre del div principal .min-h-screen
             );
             }
