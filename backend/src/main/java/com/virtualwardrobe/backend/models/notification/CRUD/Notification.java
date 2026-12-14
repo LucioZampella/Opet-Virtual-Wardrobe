@@ -38,6 +38,9 @@ public class Notification {
     private LocalDateTime date;
     @Column(name = "link")
     private String link;
+
+    @Transient
+    private String actorUsername;
 }
 
 

@@ -1,5 +1,6 @@
 package com.virtualwardrobe.backend.security;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,31 +24,22 @@ public class JwtUtil {
                 .compact();
 
     }
-    public String extraerUsername(String token) {
+    public Claims parseClaims(String token) {
         return Jwts.parser()
                 .setSigningKey(password)
                 .parseClaimsJws(token)
-                .getBody()
-                .getSubject();
+                .getBody();
+    }
+
+    public String extraerUsername(String token) {
+        return parseClaims(token).getSubject();
     }
     public boolean validateToken(String token, String username) {
-        return extraerUsername(token).equals(username) && !estaExpirado(token);
+        Claims claims = parseClaims(token);
+        return claims.getSubject().equals(username) && !claims.getExpiration().before(new Date());
     }
 
     public int extraerUserId(String token) {
-        return Jwts.parser()
-                .setSigningKey(password)
-                .parseClaimsJws(token)
-                .getBody()
-                .get("userId", Integer.class);
-    }
-
-    private boolean estaExpirado(String token) {
-        return Jwts.parser()
-                .setSigningKey(password)
-                .parseClaimsJws(token)
-                .getBody()
-                .getExpiration()
-                .before(new Date());
+        return parseClaims(token).get("userId", Integer.class);
     }
 }

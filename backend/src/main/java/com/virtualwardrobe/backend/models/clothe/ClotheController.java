@@ -83,8 +83,6 @@ public class ClotheController {
             @RequestHeader("Authorization") String authHeader) {
 
         int userId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
-        System.out.println("COLORES RECIBIDOS EN BACKEND: " + colorIds); // <-- MIRA LA CONSOLA DE TU BACKEND
-        // ...
         return ResponseEntity.ok(service.filtrar(userId, typeId, sizeId, materialId, fitId, colorIds, preferenceLevel, name));
     }
 }

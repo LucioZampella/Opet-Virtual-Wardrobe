@@ -10,12 +10,18 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class NotificationService {
 
     @Autowired
-    private  NotificationRepositorie repo;
+    private NotificationRepositorie repo;
+
+    @Autowired
+    private UserRepositorie userRepo;
 
 
     public void create(CreaterDTO createrDTO, int actor_id) {
@@ -47,10 +53,25 @@ public class NotificationService {
         repo.deleteById(Long.valueOf(notificationId));
     }
     public List<Notification> getAllNotifications(int user_id){
-        return repo.findByUserId(user_id);
+        return enrichActorUsernames(repo.findByUserId(user_id));
     }
     public List<Notification> getAllNotificationsNotRead(int user_id){
-        return repo.findByAlreadyReadAndUserId(false,user_id);
+        return enrichActorUsernames(repo.findByAlreadyReadAndUserId(false,user_id));
+    }
+
+    private List<Notification> enrichActorUsernames(List<Notification> notifications) {
+        if (notifications == null || notifications.isEmpty()) {
+            return notifications;
+        }
+        Set<Integer> actorIds = notifications.stream()
+                .map(Notification::getActor_id)
+                .collect(Collectors.toSet());
+        Map<Integer, String> usernamesById = userRepo.findAllById(actorIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername, (a, b) -> a));
+        for (Notification n : notifications) {
+            n.setActorUsername(usernamesById.get(n.getActor_id()));
+        }
+        return notifications;
     }
 
     public Notification getById(int notificationId){

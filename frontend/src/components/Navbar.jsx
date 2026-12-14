@@ -6,9 +6,22 @@ import { API_URL } from "../modules/config.js";
 
 const CLIMA_CACHE_KEY = "opet_clima_cache";
 const CLIMA_TTL_MS = 30 * 60 * 1000; // 30 minutos
+const USER_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+let cachedNavbarUser = { userId: null, data: null, timestamp: 0 };
 
 function Navbar() {
-    const [user, setUser] = useState(null);
+    const [user, setUser] = useState(() => {
+        const userId = localStorage.getItem("userId");
+        if (
+            userId &&
+            cachedNavbarUser.userId === userId &&
+            cachedNavbarUser.data &&
+            Date.now() - cachedNavbarUser.timestamp < USER_CACHE_TTL_MS
+        ) {
+            return cachedNavbarUser.data;
+        }
+        return null;
+    });
     const [clima, setClima] = useState({ temperatura: "", emoji: "", estado: "" });
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
@@ -62,14 +75,26 @@ function Navbar() {
     // ── Usuario ────────────────────────────────────────────────────
     useEffect(() => {
         const userId = localStorage.getItem("userId");
-        if (userId && token) {
-            fetch(`${API_URL}/usuarios/profile/${userId}`, {
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }
-            })
-                .then(r => r.json())
-                .then(setUser)
-                .catch(e => console.error("Error al cargar usuario en Navbar:", e));
+        if (!userId || !token) return;
+
+        if (
+            cachedNavbarUser.userId === userId &&
+            cachedNavbarUser.data &&
+            Date.now() - cachedNavbarUser.timestamp < USER_CACHE_TTL_MS
+        ) {
+            return;
         }
+
+        fetch(`${API_URL}/usuarios/profile/${userId}`, {
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }
+        })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data) return;
+                cachedNavbarUser = { userId, data, timestamp: Date.now() };
+                setUser(data);
+            })
+            .catch(e => console.error("Error al cargar usuario en Navbar:", e));
     }, [token]);
 
     return (

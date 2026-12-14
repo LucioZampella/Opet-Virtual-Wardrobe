@@ -89,10 +89,8 @@ public class OutfitService {
                 throw new UnauthorizedActionException("No tienes permiso para editar esta prenda.");
             }
 
-            // Verificar si está en algún outfit
-            boolean enTienda = PostRepo.findAll().stream()
-                    .anyMatch(s -> s.getId() == id);
-            if (enTienda) {
+            // Verificar si está en alguna publicación del perfil
+            if (PostRepo.existsByOutfit_Id(id)) {
                 throw new InvalidStoreException("No podés eliminar esta outfit porque tiene una publicación activa en el perfil. Eliminála primero.");
             }
 

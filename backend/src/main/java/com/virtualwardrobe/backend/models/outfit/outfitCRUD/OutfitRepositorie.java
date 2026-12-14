@@ -28,4 +28,6 @@ public interface OutfitRepositorie extends JpaRepository<Outfit, Long> {
         Double avgCoincidenceLevel(@Param("userId") int userId);
 
         long countByUserId(int userId);
+
+        boolean existsByClothes_Id(int clotheId);
 }

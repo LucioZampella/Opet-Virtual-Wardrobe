@@ -35,6 +35,8 @@ public interface StoreListingRepositorie extends JpaRepository<StoreListing, Int
 
     Optional<StoreListing> findByClotheId(int clothe_id);
 
+    boolean existsByClotheId(int clotheId);
+
     @Query(value = "SELECT l.listing_id FROM store_listing l " +
             "WHERE l.location IS NOT NULL " +
             "AND ST_DWithin(" +

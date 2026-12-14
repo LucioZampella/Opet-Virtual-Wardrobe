@@ -23,8 +23,8 @@ public class NotificationFacade {
     public NotificationFacade(EmailNotificationStrategy emailStrategy,
                               AppNotificationStrategy appStrategy) {
         this.strategies = new ArrayList<>();
-        strategies.add(emailStrategy);
         strategies.add(appStrategy);
+        strategies.add(emailStrategy);
     }
 
     public void notificate(int actorId, int receiverId, String type, String message) {

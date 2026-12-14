@@ -1,21 +1,26 @@
 package com.virtualwardrobe.backend.models.WeatherAPI;
 
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-
-
-
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
 
 @Service
 public class WeatherService {
 
     private final String API_KEY = "2589db99f28850742045089cb3aa2594";
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public WeatherService() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        this.restClient = RestClient.builder().requestFactory(factory).build();
+    }
 
     public String getWeatherSummary(double lat, double lon) {
         try {

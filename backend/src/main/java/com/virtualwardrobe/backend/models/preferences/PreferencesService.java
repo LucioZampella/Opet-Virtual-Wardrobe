@@ -27,12 +27,27 @@ public class PreferencesService {
 
         if (wardrobe.isEmpty()) return;
 
-        recalcularPorType(user, wardrobe, AttributeType.TYPES);
-        recalcularPorType(user, wardrobe, AttributeType.COLORS);
-        recalcularPorType(user, wardrobe, AttributeType.FITS);
-        recalcularPorType(user, wardrobe, AttributeType.SIZES);
-        recalcularPorType(user, wardrobe, AttributeType.MATERIALS);
+        Map<String, UserPreferences> existingByKey = new HashMap<>();
+        for (UserPreferences pref : repo.findByUserId(user.getId())) {
+            existingByKey.put(prefKey(pref.getAttributeType(), pref.getAttributeId()), pref);
+        }
 
+        List<UserPreferences> toSave = new java.util.ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        for (AttributeType type : new AttributeType[]{
+                AttributeType.TYPES,
+                AttributeType.COLORS,
+                AttributeType.FITS,
+                AttributeType.SIZES,
+                AttributeType.MATERIALS
+        }) {
+            acumularPorType(user, wardrobe, type, existingByKey, toSave, now);
+        }
+
+        if (!toSave.isEmpty()) {
+            repo.saveAll(toSave);
+        }
     }
     public List<UserPreferences> obtenerTodas(Integer userId) {
         return repo.findByUserId(userId);
@@ -49,7 +64,16 @@ public class PreferencesService {
     }
 
 
-    private void recalcularPorType(User user, List<Clothe> wardrobe, AttributeType type) {
+    private String prefKey(AttributeType type, Integer attributeId) {
+        return type.name() + ":" + attributeId;
+    }
+
+    private void acumularPorType(User user,
+                                 List<Clothe> wardrobe,
+                                 AttributeType type,
+                                 Map<String, UserPreferences> existingByKey,
+                                 List<UserPreferences> toSave,
+                                 LocalDateTime now) {
         Map<Integer, Integer> scoreMap = new HashMap<>();
         int totalScore = 0;
 
@@ -58,39 +82,28 @@ public class PreferencesService {
             for (Integer attributeId : attributeIds) {
                 int coincidence = clothe.getPreferenceLevel();
                 scoreMap.merge(attributeId, coincidence, Integer::sum);
-                totalScore += coincidence; // --> Accedo a cada prenda del usuario que coincida
-                // con el tipo de la ropa pedida y sumo la preferencia total para ese tipo
+                totalScore += coincidence;
             }
-
-            if (totalScore == 0) return;
-
-            int finalTotal = totalScore;
-            scoreMap.forEach((attributeId, rawScore) -> {
-                int normalizedScore = (rawScore * 100) / finalTotal;
-                guardarYOActualizar(user, type, attributeId, normalizedScore);
-            });
-        }
-    }
-
-    private void guardarYOActualizar(User user, AttributeType type, Integer attributeId, Integer score) {
-
-        Optional<UserPreferences> existing = repo.findByUserIdAndAttributeTypeAndAttributeId(
-                user.getId(), type, attributeId
-        );
-
-        UserPreferences preference;
-        if (existing.isPresent()) {
-            preference = existing.get();
-        } else {
-            preference = new UserPreferences();
-            preference.setUser(user);
-            preference.setAttributeType(type);
-            preference.setAttributeId(attributeId);
         }
 
-        preference.setScore(score);
-        preference.setUpdatedAt(LocalDateTime.now());
-        repo.save(preference);
+        if (totalScore == 0) return;
+
+        int finalTotal = totalScore;
+        scoreMap.forEach((attributeId, rawScore) -> {
+            int normalizedScore = (rawScore * 100) / finalTotal;
+            String key = prefKey(type, attributeId);
+            UserPreferences preference = existingByKey.get(key);
+            if (preference == null) {
+                preference = new UserPreferences();
+                preference.setUser(user);
+                preference.setAttributeType(type);
+                preference.setAttributeId(attributeId);
+                existingByKey.put(key, preference);
+            }
+            preference.setScore(normalizedScore);
+            preference.setUpdatedAt(now);
+            toSave.add(preference);
+        });
     }
 
     public List<Integer> obtenerAttributeId(Clothe clothe, AttributeType type) {

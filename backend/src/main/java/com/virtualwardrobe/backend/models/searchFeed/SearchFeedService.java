@@ -73,9 +73,10 @@ public class SearchFeedService {
     }
 
     private Page<PostResponseDTO> getPostResponseDTOS(int userId, Pageable pageable, Page<Post> postPage) {
+        List<UserPreferences> userPreferences = preferencesService.obtenerTodas(userId);
         List<PostResponseDTO> dtos = postPage.getContent().stream().
                 map(post -> {
-                    double score = calcularScore(post, preferencesService.obtenerTodas(userId));
+                    double score = calcularScore(post, userPreferences);
                     return convertToDto(post, score);
                 })
                 .sorted(Comparator.comparingDouble(PostResponseDTO::getScore).reversed())
@@ -158,8 +159,6 @@ public class SearchFeedService {
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
             dto.setClothesImages(images);
-            // debug temporal:
-            System.out.println("Outfit images: " + images);
         } else if (post.getClothe() != null) {
             dto.setType("CLOTHES");
             dto.setTitle(post.getClothe().getName());
