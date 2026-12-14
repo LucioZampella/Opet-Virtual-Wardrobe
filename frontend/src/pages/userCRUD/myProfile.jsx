@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import FollowButton from "../FollowButton/FollowButton.jsx";
 import Navbar from "../../components/Navbar.jsx";
+import Spinner from "../../components/Spinner.jsx";
 const CLOUDINARY_CLOUD_NAME = "ducp0gbgq";
 import { CLOTHING_TYPES, SINGLE_ONLY_TYPES } from "../../constants/clotheOptions.js";
 const CLOUDINARY_UPLOAD_PRESET = "opet_avatars"; //--> Import para la api para guardar las fotos de perfil
@@ -19,6 +20,17 @@ function MyProfile() {
     const userId = id || loggedUserId;
     const isOwner = String(loggedUserId) === String(userId);
     const [uploading, setUploading] = useState(false);
+    // --> Acción asíncrona en curso (para mostrar el spinner en el botón que corresponde y evitar doble click)
+    const [busyAction, setBusyAction] = useState(null);
+    const runBusy = async (key, fn) => {
+        if (busyAction) return;
+        setBusyAction(key);
+        try {
+            await fn();
+        } finally {
+            setBusyAction(null);
+        }
+    };
     const [myPosts, setMyPosts] = useState([]); // mis posts
     const [showCreateModal, setShowCreateModal] = useState(false); // para poner el nuevo post
     const [postFormData, setPostFormData] = useState({descripcion: "", outfitId: null, clothesId: null,type:""});
@@ -497,7 +509,7 @@ opacity-0 group-hover:opacity-100
 transition-opacity duration-300">
 
 <span className="text-[#e8d5b0] text-[8px] text-center font-semibold tracking-[0.2em] uppercase px-1">
-{uploading ? "Subiendo" : "Cambiar"}
+{uploading ? <Spinner size={4} color="#e8d5b0" /> : "Cambiar"}
 </span>
                                 </div>
                             </div>
@@ -534,13 +546,15 @@ transition-opacity duration-300">
                                         Editar Perfil
                                     </button>
                                     <button
-                                        onClick={handleTogglePrivacy}
-                                        className={`px-5 py-2 border text-[10px] tracking-[0.2em] uppercase transition-all duration-300 ${
+                                        onClick={() => runBusy("privacy", handleTogglePrivacy)}
+                                        disabled={busyAction === "privacy"}
+                                        className={`px-5 py-2 border text-[10px] tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2 disabled:cursor-wait ${
                                             user.isPrivate
                                                 ? "border-[#c49a6c] text-[#c49a6c] hover:border-[#4a4540] hover:text-[#4a4540]"
                                                 : "border-[#4a4540] text-[#4a4540] hover:border-[#c49a6c] hover:text-[#c49a6c]"
                                         }`}
                                     >
+                                        {busyAction === "privacy" && <Spinner size={3} color="#c49a6c" />}
                                         {user.isPrivate ? "Perfil privado" : "Perfil público"}
                                     </button>
                                 </div>
@@ -703,10 +717,11 @@ transition-opacity duration-300">
                                                             Editar
                                                         </button>
                                                         <button
-                                                            onClick={() => handleDeletePost(post.id)}
-                                                            className="flex-1 py-1.5 border border-[#4a4540] hover:border-red-900 text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-all"
+                                                            onClick={() => runBusy(`deletePost-${post.id}`, () => handleDeletePost(post.id))}
+                                                            disabled={busyAction === `deletePost-${post.id}`}
+                                                            className="flex-1 py-1.5 border border-[#4a4540] hover:border-red-900 text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-all flex items-center justify-center disabled:cursor-wait"
                                                         >
-                                                            Eliminar
+                                                            {busyAction === `deletePost-${post.id}` ? <Spinner size={3} color="#c49a6c" /> : "Eliminar"}
                                                         </button>
                                                     </div>
                                                 )}
@@ -731,10 +746,11 @@ transition-opacity duration-300">
                                     Cerrar Sesión
                                 </button>
                                 <button
-                                    onClick={eliminateProfile}
-                                    className="px-5 py-2.5 border border-red-950/40 hover:border-red-800 text-red-900/60 hover:text-red-400 text-[10px] tracking-[0.2em] uppercase transition-all duration-300"
+                                    onClick={() => runBusy("deleteAccount", eliminateProfile)}
+                                    disabled={busyAction === "deleteAccount"}
+                                    className="px-5 py-2.5 border border-red-950/40 hover:border-red-800 text-red-900/60 hover:text-red-400 text-[10px] tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center disabled:cursor-wait"
                                 >
-                                    Eliminar Cuenta
+                                    {busyAction === "deleteAccount" ? <Spinner size={3} color="#f87171" /> : "Eliminar Cuenta"}
                                 </button>
                             </div>
                         )}
@@ -764,7 +780,7 @@ transition-opacity duration-300">
                         <h3 className="text-[#e8d5b0] text-lg font-light tracking-widest mb-1">Editar perfil</h3>
                         <div className="w-6 h-px bg-[#c49a6c] mb-8"></div>
 
-                        <form onSubmit={updateProfile} className="flex flex-col gap-6">
+                        <form onSubmit={(e) => { e.preventDefault(); runBusy("updateProfile", () => updateProfile(e)); }} className="flex flex-col gap-6">
                             <div>
                                 <label className={labelClass}>Nombre</label>
                                 <input name="name" value={formData.name || ''} onChange={handleChange}
@@ -787,15 +803,18 @@ transition-opacity duration-300">
                             <div className="flex gap-4 mt-2">
                                 <button
                                     type="submit"
+                                    disabled={busyAction === "updateProfile"}
                                     className="
 flex-1 py-3
 bg-[#c49a6c] hover:bg-[#e8d5b0]
 text-[#221f1c] text-xs font-semibold
 tracking-[0.2em] uppercase
 transition-all duration-300
+flex items-center justify-center
+disabled:opacity-60 disabled:cursor-not-allowed
 "
                                 >
-                                    Guardar
+                                    {busyAction === "updateProfile" ? <Spinner size={3} /> : "Guardar"}
                                 </button>
                                 <button
                                     type="button"
@@ -821,7 +840,7 @@ transition-all duration-300
                     <div className="bg-[#221f1c] border border-[#3a3530] w-full max-w-md p-8">
                         <h3 className="text-[#e8d5b0] text-lg font-light tracking-widest mb-1">Editar Post</h3>
                         <div className="w-6 h-px bg-[#c49a6c] mb-8"></div>
-                        <form onSubmit={handleUpdatePost} className="flex flex-col gap-6">
+                        <form onSubmit={(e) => { e.preventDefault(); runBusy("updatePost", () => handleUpdatePost(e)); }} className="flex flex-col gap-6">
                             <div>
                                 <label className={labelClass}>Descripción</label>
                                 <textarea
@@ -832,8 +851,8 @@ transition-all duration-300
                                 />
                             </div>
                             <div className="flex gap-4">
-                                <button type="submit" className="flex-1 py-3 bg-[#c49a6c] text-[#221f1c] text-xs font-semibold uppercase tracking-widest hover:bg-[#e8d5b0] transition-all">
-                                    Guardar
+                                <button type="submit" disabled={busyAction === "updatePost"} className="flex-1 py-3 bg-[#c49a6c] text-[#221f1c] text-xs font-semibold uppercase tracking-widest hover:bg-[#e8d5b0] transition-all flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed">
+                                    {busyAction === "updatePost" ? <Spinner size={3} /> : "Guardar"}
                                 </button>
                                 <button type="button" onClick={() => setEditingPost(null)} className="flex-1 py-3 border border-[#4a4540] text-[#6b6258] text-xs uppercase tracking-widest hover:border-[#c49a6c]">
                                     Cancelar
@@ -990,7 +1009,7 @@ transition-all duration-300
                             </button>
                         </div>
 
-                        <form onSubmit={handleCreatePost} className="flex flex-col gap-6">
+                        <form onSubmit={(e) => { e.preventDefault(); runBusy("createPost", () => handleCreatePost(e)); }} className="flex flex-col gap-6">
                             {/* LISTA DE SELECCIÓN CON FOTOS */}
                             {/* 1. Contenedor principal: ahora es una COLUMNA simple */}
                             <div className="max-h-80 overflow-y-auto pr-2 flex flex-col gap-8 bg-[#1a1816]/50 p-4">
@@ -1081,8 +1100,9 @@ transition-all duration-300
 
                             <div className="flex gap-4">
                                 <button type="submit"
-                                        className="flex-1 py-3 bg-[#c49a6c] text-[#221f1c] text-xs font-semibold uppercase tracking-widest hover:bg-[#e8d5b0]">
-                                    Publicar
+                                        disabled={busyAction === "createPost"}
+                                        className="flex-1 py-3 bg-[#c49a6c] text-[#221f1c] text-xs font-semibold uppercase tracking-widest hover:bg-[#e8d5b0] flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed">
+                                    {busyAction === "createPost" ? <Spinner size={3} /> : "Publicar"}
                                 </button>
                                 <button type="button" onClick={() => setShowCreateModal(false)} className="flex-1 py-3 border border-[#4a4540] text-[#6b6258] text-xs uppercase tracking-widest">
                                     Cancelar
