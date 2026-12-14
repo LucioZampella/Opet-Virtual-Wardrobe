@@ -15,6 +15,7 @@ public class RealtimePublisher {
 
     public static final String MESSAGES_QUEUE = "/queue/messages";
     public static final String NOTIFICATIONS_QUEUE = "/queue/notifications";
+    public static final String TRYON_QUEUE = "/queue/tryon";
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;

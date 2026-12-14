@@ -13,6 +13,7 @@ import OutfitBuilder from "./pages/outfitCRUD/OutfitBuilder.jsx";
 import Search from "./pages/searching/Search.jsx";
 import SearchFeed from "./pages/searching/SearchFeed.jsx";
 import Chats from "./pages/chat/Chats.jsx";
+import TryOn from "./pages/tryOn/TryOn.jsx";
 import SocketProvider from "./modules/socket/SocketProvider.jsx";
 import ChatProvider from "./modules/chat/ChatProvider.jsx";
 
@@ -71,6 +72,7 @@ function App() {
                 <Route path="/store" element={token ? <Store /> : <Navigate to="/login" />} />
                 <Route path="/outfit-builder" element={token ? <OutfitBuilder /> : <Navigate to="/login" />} />
                 <Route path="/search" element={token ? <SearchFeed /> : <Navigate to="/login" />} />
+                <Route path="/try-on" element={token ? <TryOn /> : <Navigate to="/login" />} />
                 <Route path="/chats" element={token ? <Chats /> : <Navigate to="/login" />} />
                 <Route path="/chats/:conversationId" element={token ? <Chats /> : <Navigate to="/login" />} />
 

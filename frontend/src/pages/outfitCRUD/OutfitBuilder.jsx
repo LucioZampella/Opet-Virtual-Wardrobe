@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar.jsx";
 import { CLOTHING_TYPES, EXCLUSION_GROUPS, getBlockedTypeIds } from "../../constants/clotheOptions.js";
 import { useOutfit } from "./hooker/useOutfit.js";
@@ -86,6 +87,12 @@ function OutfitBuilder() {
 
     const [selectedOutfitDetail, setSelectedOutfitDetail] = useState(null);
     const [activePreviewImage, setActivePreviewImage] = useState("");
+    const navigate = useNavigate();
+
+    // Abre el probador virtual con las prendas del outfit ya elegidas
+    const tryOnOutfit = (outfit) => {
+        navigate("/try-on", { state: { clotheIds: (outfit.clothes || []).map(c => c.id) } });
+    };
 
     const fetchMyClothes = async () => {
         try {
@@ -429,6 +436,12 @@ function OutfitBuilder() {
                                     )}
                                 </div>
                                 <div className="flex flex-col gap-1.5 flex-shrink-0 text-right">
+                                    <button
+                                        onClick={() => tryOnOutfit(outfit)}
+                                        className="text-[#c49a6c] hover:text-[#e8d5b0] text-[9px] tracking-[0.15em] uppercase transition-colors duration-300"
+                                    >
+                                        Probar
+                                    </button>
                                     <button
                                         onClick={() => openEditState(outfit)}
                                         className="text-[#6b6258] hover:text-[#c49a6c] text-[9px] tracking-[0.15em] uppercase transition-colors duration-300"
