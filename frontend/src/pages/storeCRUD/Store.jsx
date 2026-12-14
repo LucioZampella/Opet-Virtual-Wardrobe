@@ -29,6 +29,7 @@ function Store() {
     const userId = parseInt(rawUserId);
     const navigate = useNavigate();
     const [contactingId, setContactingId] = useState(null); // publicación para la que se está abriendo el chat
+    const [buyingId, setBuyingId] = useState(null); // publicación para la que se está generando el checkout
 
     const [storeListing, setStoreListing] = useState([]);
     const [myClothes, setMyClothes] = useState([]);
@@ -64,6 +65,22 @@ function Store() {
             toast.error(error.message || "No se pudo iniciar la conversación");
         } finally {
             setContactingId(null);
+        }
+    };
+
+    // Genera el checkout de Mercado Pago y redirige al comprador.
+    const buyListing = async (listingId) => {
+        setBuyingId(listingId);
+        try {
+            const response = await apiFetch(`/payments/checkout/${listingId}`, { method: "POST" });
+            if (!response.ok) {
+                throw new Error((await response.text()) || "No se pudo iniciar el pago");
+            }
+            const { checkoutUrl } = await response.json();
+            window.location.href = checkoutUrl;
+        } catch (error) {
+            toast.error(error.message || "No se pudo iniciar el pago");
+            setBuyingId(null);
         }
     };
 
@@ -352,6 +369,13 @@ function Store() {
                         <h2 className="text-[#e8d5b0] text-2xl font-light tracking-widest">Tienda</h2>
                         <div className="w-8 h-px bg-[#c49a6c] mt-2"></div>
                     </div>
+                    <div className="flex gap-2">
+                    <button
+                        onClick={() => navigate("/store/purchases")}
+                        className="px-4 py-2 border border-[#4a4540] hover:border-[#c49a6c] text-[#8a7d6e] hover:text-[#c49a6c] text-xs tracking-[0.2em] uppercase transition-all duration-300"
+                    >
+                        Mis compras
+                    </button>
                     <button
                         onClick={() => {
                             setShowCreateListing(true);
@@ -361,6 +385,7 @@ function Store() {
                     >
                         + Publicar
                     </button>
+                    </div>
                 </div>
 
                 <Search
@@ -450,7 +475,12 @@ function Store() {
                             />
                             <div className="p-3 flex flex-col gap-1">
                                 <p className="text-[#e8d5b0] text-sm tracking-wide">{listing.clothe?.name}</p>
-                                <p className="text-[#c49a6c] text-xs tracking-[0.15em]">${listing.price}</p>
+                                <div className="flex items-center justify-between">
+                                    <p className="text-[#c49a6c] text-xs tracking-[0.15em]">${listing.price}</p>
+                                    {listing.status === "SOLD" && (
+                                        <span className="text-[8px] tracking-[0.2em] uppercase px-1.5 py-0.5 border border-[#6b6258] text-[#8a7d6e]">Vendido</span>
+                                    )}
+                                </div>
                                 <p className="text-[#6b6258] text-[10px] leading-relaxed">{listing.description}</p>
 
                                 <button
@@ -460,6 +490,16 @@ function Store() {
                                 >
                                     Ver detalles
                                 </button>
+
+                                {listing.sellerId !== userId && listing.status === "ACTIVE" && (
+                                    <button
+                                        onClick={() => buyListing(listing.listingId)}
+                                        disabled={buyingId !== null}
+                                        className="mt-2 py-2 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] font-semibold disabled:opacity-60 disabled:cursor-wait text-[9px] tracking-[0.2em] uppercase transition-all duration-300"
+                                    >
+                                        {buyingId === listing.listingId ? "Redirigiendo..." : "Comprar"}
+                                    </button>
+                                )}
 
                                 {listing.sellerId !== userId && listing.status === "ACTIVE" && (
                                     <button
@@ -745,9 +785,19 @@ function Store() {
                             {selectedDetailListing.sellerId !== userId && selectedDetailListing.status === "ACTIVE" && (
                                 <button
                                     type="button"
+                                    onClick={() => buyListing(selectedDetailListing.listingId)}
+                                    disabled={buyingId !== null}
+                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] disabled:opacity-60 disabled:cursor-wait text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                                >
+                                    {buyingId === selectedDetailListing.listingId ? "Redirigiendo..." : "Comprar"}
+                                </button>
+                            )}
+                            {selectedDetailListing.sellerId !== userId && selectedDetailListing.status === "ACTIVE" && (
+                                <button
+                                    type="button"
                                     onClick={() => contactSeller(selectedDetailListing.listingId)}
                                     disabled={contactingId === selectedDetailListing.listingId}
-                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                                    className="flex-1 py-3 border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c] hover:text-[#221f1c] text-xs tracking-[0.2em] uppercase transition-all duration-300"
                                 >
                                     {contactingId === selectedDetailListing.listingId ? "Abriendo..." : "Consultar"}
                                 </button>

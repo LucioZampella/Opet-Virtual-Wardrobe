@@ -11,6 +11,7 @@ import com.virtualwardrobe.backend.exceptions.ConversationException.Conversation
 import com.virtualwardrobe.backend.exceptions.ConversationException.ConversationNotFoundException;
 import com.virtualwardrobe.backend.exceptions.ConversationException.InvalidConversationException;
 import com.virtualwardrobe.backend.exceptions.OutfitException.InvalidOutfitException;
+import com.virtualwardrobe.backend.exceptions.PaymentException.PaymentException;
 import com.virtualwardrobe.backend.exceptions.StoreException.InvalidStoreException;
 import com.virtualwardrobe.backend.exceptions.TryOnException.InvalidTryOnException;
 import com.virtualwardrobe.backend.exceptions.UserException.InvalidUserException;
@@ -98,5 +99,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleInvalidConversation(InvalidConversationException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
-}
 
+    // --- Pagos ---
+    @ExceptionHandler(PaymentException.class)
+    public ResponseEntity<String> handlePayment(PaymentException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(ex.getMessage());
+    }
+}
