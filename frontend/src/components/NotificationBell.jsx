@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { QUEUES, useSocketSubscription } from "../modules/socket/socketContext.js";
 import { useChat } from "../modules/chat/chatContext.js";
 import { API_URL } from "../modules/config.js";
+import Spinner from "./Spinner.jsx";
 
 const BASE = `${API_URL}/api`;
 const actorUsernameCache = new Map();
@@ -275,6 +276,19 @@ const NotificationBell = ({ token }) => {
         }
     };
 
+    // --> Acción en curso por notificación ("read-3", "delete-3", ...) para mostrar spinner y evitar doble click
+    const [busyKey, setBusyKey] = useState(null);
+    const runBusy = (key, fn) => async (e) => {
+        e?.stopPropagation();
+        if (busyKey) return;
+        setBusyKey(key);
+        try {
+            await fn(e);
+        } finally {
+            setBusyKey(null);
+        }
+    };
+
     const unreadCount = notifications.filter(n => !n.already_read).length;
 
     return (
@@ -333,19 +347,21 @@ const NotificationBell = ({ token }) => {
                                             <div className="flex gap-1 flex-shrink-0">
                                                 {!isRead && (
                                                     <button
-                                                        onClick={(e) => handleMarkRead(notif.id, e)}
+                                                        onClick={runBusy(`read-${notif.id}`, (e) => handleMarkRead(notif.id, e))}
+                                                        disabled={busyKey === `read-${notif.id}`}
                                                         className="text-[#4a4540] hover:text-green-400 text-xs px-1"
                                                         title="Marcar como leída"
                                                     >
-                                                        ✓
+                                                        {busyKey === `read-${notif.id}` ? <Spinner size={3} color="#c49a6c" /> : "✓"}
                                                     </button>
                                                 )}
                                                 <button
-                                                    onClick={(e) => handleDelete(notif.id, e)}
+                                                    onClick={runBusy(`delete-${notif.id}`, (e) => handleDelete(notif.id, e))}
+                                                    disabled={busyKey === `delete-${notif.id}`}
                                                     className="text-[#4a4540] hover:text-red-400 text-xs px-1"
                                                     title="Eliminar"
                                                 >
-                                                    ✕
+                                                    {busyKey === `delete-${notif.id}` ? <Spinner size={3} color="#c49a6c" /> : "✕"}
                                                 </button>
                                             </div>
                                         </div>
@@ -353,16 +369,18 @@ const NotificationBell = ({ token }) => {
                                         {isRequest && !isRead && (
                                             <div className="flex gap-2">
                                                 <button
-                                                    onClick={(e) => handleAccept(notif, e)}
-                                                    className="text-[11px] px-3 py-1 rounded border border-green-600 text-green-400 hover:bg-green-900/30 transition-colors"
+                                                    onClick={runBusy(`accept-${notif.id}`, (e) => handleAccept(notif, e))}
+                                                    disabled={busyKey === `accept-${notif.id}`}
+                                                    className="text-[11px] px-3 py-1 rounded border border-green-600 text-green-400 hover:bg-green-900/30 transition-colors flex items-center gap-1"
                                                 >
-                                                    Aceptar
+                                                    {busyKey === `accept-${notif.id}` ? <Spinner size={3} color="#4ade80" /> : "Aceptar"}
                                                 </button>
                                                 <button
-                                                    onClick={(e) => handleReject(notif, e)}
-                                                    className="text-[11px] px-3 py-1 rounded border border-red-700 text-red-400 hover:bg-red-900/30 transition-colors"
+                                                    onClick={runBusy(`reject-${notif.id}`, (e) => handleReject(notif, e))}
+                                                    disabled={busyKey === `reject-${notif.id}`}
+                                                    className="text-[11px] px-3 py-1 rounded border border-red-700 text-red-400 hover:bg-red-900/30 transition-colors flex items-center gap-1"
                                                 >
-                                                    Rechazar
+                                                    {busyKey === `reject-${notif.id}` ? <Spinner size={3} color="#f87171" /> : "Rechazar"}
                                                 </button>
                                             </div>
                                         )}
@@ -370,13 +388,11 @@ const NotificationBell = ({ token }) => {
                                         {notif.type === "FOLLOW_BACK" && !isRead && (
                                             <div className="flex gap-2">
                                                 <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleFollow(notif.actor_id, currentUserId);
-                                                    }}
-                                                    className="text-[11px] px-3 py-1 rounded border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c]/10 transition-colors"
+                                                    onClick={runBusy(`follow-${notif.id}`, () => handleFollow(notif.actor_id, currentUserId))}
+                                                    disabled={busyKey === `follow-${notif.id}`}
+                                                    className="text-[11px] px-3 py-1 rounded border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c]/10 transition-colors flex items-center gap-1"
                                                 >
-                                                    Seguir también
+                                                    {busyKey === `follow-${notif.id}` ? <Spinner size={3} color="#c49a6c" /> : "Seguir también"}
                                                 </button>
                                             </div>
                                         )}

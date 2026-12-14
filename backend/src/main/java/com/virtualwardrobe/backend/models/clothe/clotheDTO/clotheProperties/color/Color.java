@@ -1,5 +1,6 @@
 package com.virtualwardrobe.backend.models.clothe.clotheDTO.clotheProperties.color;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.virtualwardrobe.backend.models.clothe.Clothe;
 import jakarta.persistence.*;
@@ -17,7 +18,7 @@ public class Color {
 
     private String name;
 
-    @JsonIgnoreProperties("colorIds")
+    @JsonIgnore // --> evita serializar todas las prendas (y sus dueños) dentro de cada color
     @ManyToMany(mappedBy = "colorIds")
     private List<Clothe> clothes;
 

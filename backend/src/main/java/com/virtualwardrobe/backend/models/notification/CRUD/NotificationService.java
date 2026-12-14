@@ -38,14 +38,14 @@ public class NotificationService {
     //agarro la notification y la leo es decir Already_read -> True
     public void update(int notificationId){
         Notification n =  repo.findById(notificationId)
-                .orElseThrow(() -> new NotificationNotFoundException("Notification not found") );
+                .orElseThrow(() -> new NotificationNotFoundException("Error 404: Notificación no encontrada") );
         n.setAlready_read(true);
         repo.save(n);
     }
 
     public void delete(int notificationId, int userId){
         Notification n =  repo.findById(notificationId)
-                .orElseThrow(() -> new NotificationNotFoundException("Notification not found") );
+                .orElseThrow(() -> new NotificationNotFoundException("Error 404: Notificación no encontrada") );
 
         if (n.getUser_id() != userId) {
             throw new UnauthorizedActionException("No tenés permiso para eliminar esta notificacion");
@@ -75,12 +75,12 @@ public class NotificationService {
     }
 
     public Notification getById(int notificationId){
-        return repo.findById(notificationId).orElseThrow(() -> new NotificationNotFoundException("Notification not found") );
+        return repo.findById(notificationId).orElseThrow(() -> new NotificationNotFoundException("Error 404: Notificación no encontrada") );
     }
     public void markAsRead(int notificationId, int userId) {
         Notification notif = repo.findById(notificationId)
-                .orElseThrow(() -> new RuntimeException("Notificación no encontrada"));
-        if (notif.getUser_id() != userId) throw new RuntimeException("No autorizado");
+                .orElseThrow(() -> new NotificationNotFoundException("Error 404: Notificación no encontrada"));
+        if (notif.getUser_id() != userId) throw new UnauthorizedActionException("No tenés permiso sobre esta notificación");
         notif.setAlready_read(true);
         repo.save(notif);
     }

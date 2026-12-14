@@ -1,6 +1,9 @@
 package com.virtualwardrobe.backend.models.post.PostCrud;
 import com.virtualwardrobe.backend.models.post.PostDTO.PostRequestDTO;
 import com.virtualwardrobe.backend.security.JwtUtil;
+import com.virtualwardrobe.backend.models.friends.CRUD.FriendsService;
+import com.virtualwardrobe.backend.models.user.User;
+import com.virtualwardrobe.backend.models.user.UserRepositorie;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -23,6 +26,12 @@ public class PostController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private FriendsService friendsService;
+
+    @Autowired
+    private UserRepositorie userRepositorie;
 
     @PostMapping
     public ResponseEntity<?> createPost(
@@ -60,12 +69,22 @@ public class PostController {
     }
 
     @GetMapping("/feed")
-    public ResponseEntity<List<Post>> getFeedPosts() {
-        return ResponseEntity.ok(service.obtenerTodas());
+    public ResponseEntity<List<Post>> getFeedPosts(@RequestHeader("Authorization") String authHeader) {
+        int viewerId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
+        return ResponseEntity.ok(service.obtenerTodas().stream()
+                .filter(p -> friendsService.puedeVerContenido(viewerId, p.getUser()))
+                .toList());
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Post>> getPostsByUser(@PathVariable int userId) {
+    public ResponseEntity<List<Post>> getPostsByUser(@PathVariable int userId,
+                                                     @RequestHeader("Authorization") String authHeader) {
+        int viewerId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
+        // --> Si la cuenta es privada y no la sigue, no ve sus publicaciones
+        User owner = userRepositorie.findById(userId).orElse(null);
+        if (!friendsService.puedeVerContenido(viewerId, owner)) {
+            return ResponseEntity.ok(List.of());
+        }
         return ResponseEntity.ok(service.obtenerPorUsuario(userId));
     }
 

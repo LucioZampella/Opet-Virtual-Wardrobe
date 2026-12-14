@@ -30,13 +30,14 @@ public class FriendsService {
     private NotificationService  serv;
 
     public void create(int user_id, int friend_id) {
+        if (user_id == friend_id) throw new RuntimeException("Error 400: No podés seguirte a vos mismo");
         User user = userRepositorie.findById(user_id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + user_id));
         User friend = userRepositorie.findById(friend_id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + friend_id));
 
         Optional<Follower> alreadyExists = repo.findByFollowerIdAndFollowingId(user_id, friend_id);
-        if (alreadyExists.isPresent()) throw new RuntimeException("Ya existe una solicitud o seguimiento");
+        if (alreadyExists.isPresent()) throw new RuntimeException("Error 409: Ya existe una solicitud o seguimiento");
 
         Follower follower = new Follower();
         follower.setFollower(user);
@@ -60,7 +61,7 @@ public class FriendsService {
 
     public void reject(int followerId, int followingId) {
         Follower request = repo.findByFollowerIdAndFollowingId(followerId, followingId)
-                .orElseThrow(() -> new RuntimeException("Solicitud no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Error 404: Solicitud no encontrada"));
 
         repo.delete(request);
     }
@@ -68,9 +69,9 @@ public class FriendsService {
 
     public void accept(int followerId, int followingId) {
         Follower request = repo.findByFollowerIdAndFollowingId(followerId, followingId)
-                .orElseThrow(() -> new RuntimeException("Solicitud no encontrada"));
+                .orElseThrow(() -> new RuntimeException("Error 404: Solicitud no encontrada"));
 
-        if (request.isStatus()) throw new RuntimeException("Ya estás siguiendo a este usuario");
+        if (request.isStatus()) throw new RuntimeException("Error 409: Ya estás siguiendo a este usuario");
 
         request.setStatus(true);
         repo.save(request);
@@ -92,6 +93,16 @@ public class FriendsService {
         User u = userRepositorie.findById(id).orElseThrow(() -> new InvalidUserException("usuario no encontrado"));
         return repo.findAllFriendsOfUser(id);
     }
+    // --> Un usuario puede ver el contenido de otro si la cuenta es pública, si es él mismo
+    //     o si lo sigue con la solicitud ya aceptada
+    public boolean puedeVerContenido(int viewerId, User owner) {
+        if (owner == null) return false;
+        if (!owner.isPrivate() || owner.getId() == viewerId) return true;
+        return repo.findByFollowerIdAndFollowingId(viewerId, owner.getId())
+                .map(Follower::isStatus)
+                .orElse(false);
+    }
+
     public boolean isFollowing(int followerId, int followingId) {
         return repo.existsByFollowerIdAndFollowingId(followerId, followingId);
     }

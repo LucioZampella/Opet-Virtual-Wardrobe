@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import Spinner from "../../components/Spinner.jsx";
 import { chatApi, mergeMessages, PAGE_SIZE } from "../../modules/chat/chatApi.js";
 import { useChat } from "../../modules/chat/chatContext.js";
 import { QUEUES, useSocket, useSocketSubscription } from "../../modules/socket/socketContext.js";
@@ -244,9 +245,9 @@ function ChatWindow({ conversationId, myId, onBack, onConversationChange }) {
                         <button
                             onClick={loadOlder}
                             disabled={loadingOlder}
-                            className="px-4 py-1.5 border border-[#3a3530] hover:border-[#c49a6c] text-[#6b6258] hover:text-[#c49a6c] text-[9px] tracking-[0.2em] uppercase transition-colors disabled:opacity-50"
+                            className="px-4 py-1.5 border border-[#3a3530] hover:border-[#c49a6c] text-[#6b6258] hover:text-[#c49a6c] text-[9px] tracking-[0.2em] uppercase transition-colors disabled:opacity-50 flex items-center gap-2"
                         >
-                            {loadingOlder ? "Cargando..." : "Mensajes anteriores"}
+                            {loadingOlder ? <><Spinner size={3} color="#c49a6c" /> Cargando...</> : "Mensajes anteriores"}
                         </button>
                     </div>
                 )}
@@ -318,9 +319,9 @@ function ChatWindow({ conversationId, myId, onBack, onConversationChange }) {
                 <button
                     type="submit"
                     disabled={!text.trim() || sending}
-                    className="px-5 py-2 bg-[#c49a6c] hover:bg-[#d4aa7c] disabled:opacity-40 disabled:cursor-not-allowed text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                    className="px-5 py-2 bg-[#c49a6c] hover:bg-[#d4aa7c] disabled:opacity-40 disabled:cursor-not-allowed text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center"
                 >
-                    {sending ? "..." : "Enviar"}
+                    {sending ? <Spinner size={3} /> : "Enviar"}
                 </button>
             </form>
         </div>

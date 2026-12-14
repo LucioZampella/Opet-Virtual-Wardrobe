@@ -173,7 +173,11 @@ function TryOn() {
         }
     };
 
+    const [deletingId, setDeletingId] = useState(null); // --> prueba que se está borrando
+
     const handleDelete = async (id) => {
+        if (deletingId) return;
+        setDeletingId(id);
         try {
             await tryOnService.delete(id, token);
             setHistory(prev => prev.filter(t => t.id !== id));
@@ -181,6 +185,8 @@ function TryOn() {
             toast.success("Prueba eliminada");
         } catch (err) {
             toast.error(err.message);
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -383,9 +389,10 @@ function TryOn() {
                                         {t.status !== "PROCESSING" && (
                                             <button
                                                 onClick={() => handleDelete(t.id)}
-                                                className="text-[#4a4540] hover:text-red-500 text-[8px] tracking-[0.15em] uppercase"
+                                                disabled={deletingId === t.id}
+                                                className="text-[#4a4540] hover:text-red-500 text-[8px] tracking-[0.15em] uppercase flex items-center disabled:cursor-wait"
                                             >
-                                                Borrar
+                                                {deletingId === t.id ? <Spinner size={3} color="#c49a6c" /> : "Borrar"}
                                             </button>
                                         )}
                                     </div>

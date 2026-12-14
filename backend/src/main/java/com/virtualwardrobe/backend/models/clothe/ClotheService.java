@@ -37,6 +37,8 @@ public class ClotheService {
     @Autowired
     private StoreListingRepositorie storeRepo;
     @Autowired
+    private com.virtualwardrobe.backend.models.post.PostCrud.PostRepositorie postRepo;
+    @Autowired
     private UserRepositorie UserRepo;
     @Autowired
     private  NotificationFacade notificationFacade;
@@ -112,6 +114,13 @@ public class ClotheService {
             throw new InvalidStoreException("No podés eliminar esta prenda porque tiene una publicación activa en la tienda. Eliminála primero.");
         }
 
+        // Verificar si tiene una publicación en el perfil (si no, la FK de posts tira error 500)
+        boolean enPost = postRepo.findAll().stream()
+                .anyMatch(p -> p.getClothe() != null && p.getClothe().getId() == id);
+        if (enPost) {
+            throw new InvalidClotheException("No podés eliminar esta prenda porque tiene una publicación en tu perfil. Eliminála primero.");
+        }
+
         repo.deleteById(Long.valueOf(id));
         preferencesService.recalcularPreferences(c.getUser());
     }
@@ -134,9 +143,10 @@ public class ClotheService {
         dto.setMaterialId(c.getMaterialId());
         dto.setSizeId(c.getSizeId());
         dto.setTypeId(c.getTypeId());
-        List<Color> colors = colorRepository.findAllById(dto.getColorIds());
-        c.setColorIds(colors);
-        dto.setPreferenceLevel(dto.getPreferenceLevel());
+        // --> Se toman los colores y la preferencia de la prenda guardada (antes se leían del DTO vacío y tiraba 500)
+        dto.setColorIds(c.getColorIds() == null ? List.of()
+                : c.getColorIds().stream().map(col -> (long) col.getId()).toList());
+        dto.setPreferenceLevel(c.getPreferenceLevel());
         return dto;
     }
 

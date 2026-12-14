@@ -13,5 +13,7 @@ public class ClotheResponseDTO {
     String image_url;
 
     public ClotheResponseDTO(int id, String image_url) {
+        this.id = id;
+        this.image_url = image_url;
     }
 }
