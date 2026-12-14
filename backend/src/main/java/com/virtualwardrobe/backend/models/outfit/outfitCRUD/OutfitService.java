@@ -31,6 +31,17 @@ public class OutfitService {
     private PostRepositorie PostRepo;
 
 
+    // --> Todas las prendas de un outfit tienen que ser del dueño del outfit
+    private void validarPrendasPropias(List<Clothe> prendas, List<Integer> idsPedidos, int userId) {
+        if (idsPedidos != null && prendas.size() != new java.util.HashSet<>(idsPedidos).size()) {
+            throw new InvalidOutfitException("Alguna de las prendas no existe");
+        }
+        boolean hayAjena = prendas.stream().anyMatch(c -> c.getUser() == null || c.getUser().getId() != userId);
+        if (hayAjena) {
+            throw new UnauthorizedActionException("Solo podés armar outfits con tus propias prendas");
+        }
+    }
+
     public void crear(OutfitDTO dto, int id) throws InvalidOutfitException {
 
         Outfit newOutfit = new Outfit();
@@ -40,6 +51,7 @@ public class OutfitService {
         if (prendasDelOutfit.isEmpty()) {
             throw new InvalidOutfitException("La lista de prendas no puede estar vacía");
         }
+        validarPrendasPropias(prendasDelOutfit, dto.getClothesIds(), id);
 
         // Calcula el promedio de preference_level de las prendas
         int promedio = (int) prendasDelOutfit.stream()
@@ -60,7 +72,7 @@ public class OutfitService {
                 orElseThrow(() -> new InvalidOutfitException("no hay ningun outfit con ese id"));
 
         if (oldOutfit.getUser().getId() != userId) {
-            throw new UnauthorizedActionException("No tienes permiso para editar esta prenda.");
+            throw new UnauthorizedActionException("No tienes permiso para editar este outfit.");
         }
 
         List<Clothe> prendasDelOutfit =clotheRepo.findByIdIn(dto.getClothesIds());
@@ -68,6 +80,7 @@ public class OutfitService {
         if(prendasDelOutfit.isEmpty()) {
             throw new InvalidOutfitException("La lista de prendas no puede estar vacía");
         }
+        validarPrendasPropias(prendasDelOutfit, dto.getClothesIds(), userId);
         int promedio = (int) prendasDelOutfit.stream()
                 .mapToInt(Clothe::getPreferenceLevel)
                 .average()
@@ -86,13 +99,13 @@ public class OutfitService {
                     orElseThrow(() -> new InvalidOutfitException("no hay ningun outfit con ese id"));
 
             if (oldOutfit.getUser().getId() != userId) {
-                throw new UnauthorizedActionException("No tienes permiso para editar esta prenda.");
+                throw new UnauthorizedActionException("No tienes permiso para eliminar este outfit.");
             }
 
-            // Verificar si está en algún outfit
-            boolean enTienda = PostRepo.findAll().stream()
-                    .anyMatch(s -> s.getId() == id);
-            if (enTienda) {
+            // Verificar si el outfit tiene alguna publicación (se compara contra el outfit del post, no el id del post)
+            boolean tienePublicacion = PostRepo.findAll().stream()
+                    .anyMatch(p -> p.getOutfit() != null && p.getOutfit().getId() == id);
+            if (tienePublicacion) {
                 throw new InvalidStoreException("No podés eliminar esta outfit porque tiene una publicación activa en el perfil. Eliminála primero.");
             }
 

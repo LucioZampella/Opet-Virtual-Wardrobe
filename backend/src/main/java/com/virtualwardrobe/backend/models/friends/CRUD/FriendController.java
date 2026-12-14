@@ -1,5 +1,6 @@
 package com.virtualwardrobe.backend.models.friends.CRUD;
 
+import com.virtualwardrobe.backend.exceptions.AuthorizationException.UnauthorizedActionException;
 import com.virtualwardrobe.backend.models.notification.CRUD.NotificationService;
 import com.virtualwardrobe.backend.models.user.User;
 import com.virtualwardrobe.backend.security.JwtUtil;
@@ -31,9 +32,12 @@ public class FriendController {
     public ResponseEntity<?> createFollower(
             @RequestHeader("Authorization") String authHeader,
             @RequestBody FollowRequest body) {
-        System.out.println("llego al controller ");
         int userId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
-        service.create(body.getFollowerId(), body.getFollowingId());
+        // --> El que sigue siempre es el usuario logueado, no se puede seguir en nombre de otro
+        if (body.getFollowerId() != userId) {
+            throw new UnauthorizedActionException("No podés seguir a alguien en nombre de otro usuario");
+        }
+        service.create(userId, body.getFollowingId());
         return ResponseEntity.ok().build();
     }
 
@@ -42,7 +46,11 @@ public class FriendController {
             @RequestHeader("Authorization") String authHeader,
             @RequestParam int followerId,
             @RequestParam int followingId) {
-        System.out.println("Llegueee");
+        int userId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
+        // --> Solo pueden cortar la relación el que sigue (dejar de seguir) o el seguido (rechazar la solicitud)
+        if (userId != followerId && userId != followingId) {
+            throw new UnauthorizedActionException("No podés modificar un seguimiento ajeno");
+        }
         service.reject(followerId, followingId);
         return ResponseEntity.ok().build();
     }
@@ -52,7 +60,11 @@ public class FriendController {
             @RequestHeader("Authorization") String authHeader,
             @RequestParam int followerId,
             @RequestParam int followingId) {
-        System.out.println("Llegueee");
+        int userId = jwtUtil.extraerUserId(authHeader.replace("Bearer ", ""));
+        // --> Solo el usuario que recibió la solicitud puede aceptarla
+        if (userId != followingId) {
+            throw new UnauthorizedActionException("Solo el usuario que recibió la solicitud puede aceptarla");
+        }
         service.accept(followerId, followingId);
         return ResponseEntity.ok().build();
     }

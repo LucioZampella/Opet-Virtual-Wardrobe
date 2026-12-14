@@ -1,5 +1,7 @@
 package com.virtualwardrobe.backend.models.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -33,9 +35,11 @@ public class User {
     @NotBlank(message = "Debe ingresar un username") //-> Se fija que el atributo tenga caracteres validos, si no es asi, muestra el mensaje
     private String username;
 
+    @JsonIgnore // --> nunca se expone el email en las respuestas
     @NotBlank(message = "Debe ingresar un correo electrónico")
     private String email;
 
+    @JsonIgnore // --> nunca se expone el hash de la contraseña
     @NotBlank(message = "Debe ingresar una contraseña")
     private String password;
 
@@ -53,8 +57,10 @@ public class User {
 
     private String bio;
 
+    @JsonIgnore // --> la ubicación del usuario es privada
     private Double latitude;
 
+    @JsonIgnore
     private Double longitude;
 
 

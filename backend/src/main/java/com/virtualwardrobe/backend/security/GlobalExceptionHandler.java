@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
 
     public ResponseEntity<String> handleRuntimeException(RuntimeException e) {
-        String mensaje = e.getMessage();
+        String mensaje = e.getMessage() == null ? "Error interno" : e.getMessage();
         if (mensaje.startsWith("Error 404")) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(mensaje);
         } else if (mensaje.startsWith("Error 409")) {
@@ -59,23 +59,44 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
+    // --> El usuario está logueado pero no tiene permiso sobre el recurso: 403 (no 401, que es "no autenticado")
     @ExceptionHandler(UnauthorizedActionException.class)
     public ResponseEntity<String> handleUnauthorized(UnauthorizedActionException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
     }
+
+    // --> Errores de reglas de negocio: 400
     @ExceptionHandler(InvalidClotheException.class)
     public ResponseEntity<String> handleUnauthorized(InvalidClotheException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
     @ExceptionHandler(InvalidStoreException.class)
     public ResponseEntity<String> handleUnauthorized(InvalidStoreException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
     @ExceptionHandler(InvalidUserException.class)
     public ResponseEntity<String> handleUnauthorized(InvalidUserException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(com.virtualwardrobe.backend.exceptions.PostException.InvalidPostException.class)
+    public ResponseEntity<String> handleInvalidPost(com.virtualwardrobe.backend.exceptions.PostException.InvalidPostException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    // --> Violaciones de claves foráneas / únicas: no se devuelve el SQL al cliente
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<String> handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("No se puede completar la operación porque hay datos relacionados");
+    }
+
+    // --> Falta un parámetro obligatorio en la URL: 400
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<String> handleMissingParam(org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Falta el parámetro: " + ex.getParameterName());
     }
 
     // --- Prueba virtual ---

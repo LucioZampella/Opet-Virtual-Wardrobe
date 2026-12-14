@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Spinner from "../../components/Spinner.jsx";
 import { API_URL } from "../../modules/config.js";
 
-export default function FollowButton({ currentUserId, profileUserId, isPrivate }) {
+export default function FollowButton({ currentUserId, profileUserId, isPrivate, onChange }) {
     const [status, setStatus] = useState('none'); // 'none' | 'pending' | 'following'
     const [loading, setLoading] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -31,6 +31,7 @@ export default function FollowButton({ currentUserId, profileUserId, isPrivate }
             });
             if (res.ok) {
                 setStatus(isPrivate ? 'pending' : 'following');
+                onChange?.(); // --> avisa al perfil para actualizar el contador de seguidores
             }
         } catch (err) {
             console.error("Error al seguir:", err);
@@ -47,7 +48,10 @@ export default function FollowButton({ currentUserId, profileUserId, isPrivate }
                 `${API_URL}/api/friends/unfollow?followerId=${currentUserId}&followingId=${profileUserId}`,
                 { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } }
             );
-            if (res.ok) setStatus('none');
+            if (res.ok) {
+                setStatus('none');
+                onChange?.();
+            }
         } catch (err) {
             console.error("Error al dejar de seguir:", err);
         } finally {

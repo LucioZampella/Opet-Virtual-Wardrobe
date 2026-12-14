@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar.jsx";
+import Spinner from "../../components/Spinner.jsx";
 import { CLOTHING_TYPES, EXCLUSION_GROUPS, getBlockedTypeIds } from "../../constants/clotheOptions.js";
 import { useOutfit } from "./hooker/useOutfit.js";
 import toast from "react-hot-toast";
@@ -81,6 +82,9 @@ function OutfitBuilder() {
     const [activeCategory, setActiveCategory] = useState(null);
     const [outfitName, setOutfitName] = useState("");
     const [loading, setLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false); // --> crear / guardar outfit en curso
+    const [deletingOutfitId, setDeletingOutfitId] = useState(null); // --> outfit que se está eliminando
+    const [loadingClothes, setLoadingClothes] = useState(false); // --> cargando prendas para el modal
     const token = localStorage.getItem("token");
     const { createOutfit, getAllOutfits, deleteOutfit, updateOutfit } = useOutfit();
     const [editingOutfit, setEditingOutfit] = useState(null);
@@ -173,10 +177,14 @@ function OutfitBuilder() {
             toast.error("Seleccioná al menos una prenda");
             return;
         }
-        await createOutfit({
+        if (isSaving) return;
+        setIsSaving(true);
+        const ok = await createOutfit({
             name: outfitName,
             clothesIds: selectedClothes.map(c => c.id)
         }, token);
+        setIsSaving(false);
+        if (!ok) return;
         await fetchMyOutfits();
         setShowCreateState(false);
         setSelectedClothes([]);
@@ -189,10 +197,14 @@ function OutfitBuilder() {
             toast.error("Seleccioná al menos una prenda");
             return;
         }
-        await updateOutfit(editingOutfit.id, {
+        if (isSaving) return;
+        setIsSaving(true);
+        const ok = await updateOutfit(editingOutfit.id, {
             name: outfitName,
             clothesIds: selectedClothes.map(c => c.id)
         }, token);
+        setIsSaving(false);
+        if (!ok) return;
         await fetchMyOutfits();
         setEditingOutfit(null);
         setSelectedClothes([]);
@@ -355,10 +367,16 @@ function OutfitBuilder() {
                         </p>
                     </div>
                     <button
-                        onClick={async () => { setShowCreateState(true); await fetchMyClothes(); }}
-                        className="px-5 py-2 border border-[#4a4540] hover:border-[#c49a6c] hover:text-[#c49a6c] text-[#8a7d6e] text-[10px] tracking-[0.2em] uppercase transition-all duration-300"
+                        onClick={async () => {
+                            setLoadingClothes(true);
+                            await fetchMyClothes();
+                            setLoadingClothes(false);
+                            setShowCreateState(true);
+                        }}
+                        disabled={loadingClothes}
+                        className="px-5 py-2 border border-[#4a4540] hover:border-[#c49a6c] hover:text-[#c49a6c] text-[#8a7d6e] text-[10px] tracking-[0.2em] uppercase transition-all duration-300 flex items-center gap-2 disabled:cursor-wait"
                     >
-                        + Crear outfit
+                        {loadingClothes ? <Spinner size={3} color="#c49a6c" /> : "+ Crear outfit"}
                     </button>
                 </div>
 
@@ -449,10 +467,17 @@ function OutfitBuilder() {
                                         Editar
                                     </button>
                                     <button
-                                        onClick={() => deleteOutfit(outfit.id, token).then(fetchMyOutfits)}
-                                        className="text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-colors duration-300"
+                                        onClick={async () => {
+                                            if (deletingOutfitId) return;
+                                            setDeletingOutfitId(outfit.id);
+                                            await deleteOutfit(outfit.id, token);
+                                            await fetchMyOutfits();
+                                            setDeletingOutfitId(null);
+                                        }}
+                                        disabled={deletingOutfitId === outfit.id}
+                                        className="text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-colors duration-300 flex items-center justify-end disabled:cursor-wait"
                                     >
-                                        Eliminar
+                                        {deletingOutfitId === outfit.id ? <Spinner size={3} color="#c49a6c" /> : "Eliminar"}
                                     </button>
                                 </div>
                             </div>
@@ -553,8 +578,8 @@ function OutfitBuilder() {
                             )}
 
                             <div className="flex gap-4">
-                                <button type="submit" className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300">
-                                    Crear outfit
+                                <button type="submit" disabled={isSaving} className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] disabled:opacity-60 disabled:cursor-not-allowed text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center">
+                                    {isSaving ? <Spinner size={3} /> : "Crear outfit"}
                                 </button>
                                 <button type="button" onClick={() => { setShowCreateState(false); setSelectedClothes([]); setOutfitName(""); }}
                                         className="flex-1 py-3 border border-[#4a4540] hover:border-[#6b6258] text-[#6b6258] text-xs tracking-[0.2em] uppercase transition-all duration-300">
@@ -592,8 +617,8 @@ function OutfitBuilder() {
                             )}
 
                             <div className="flex gap-4">
-                                <button type="submit" className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300">
-                                    Guardar
+                                <button type="submit" disabled={isSaving} className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] disabled:opacity-60 disabled:cursor-not-allowed text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center">
+                                    {isSaving ? <Spinner size={3} /> : "Guardar"}
                                 </button>
                                 <button type="button" onClick={() => { setEditingOutfit(null); setSelectedClothes([]); setOutfitName(""); }}
                                         className="flex-1 py-3 border border-[#4a4540] hover:border-[#6b6258] text-[#6b6258] text-xs tracking-[0.2em] uppercase transition-all duration-300">

@@ -17,8 +17,9 @@ public class GroqApiClient {
     @Value("${groq.api.key}")
     private String apiKey;
 
-    // Cambiado a Llama 3.3 o 3.1 estándar si el "instant" te genera demasiado formateo extraño
-    private final String modelId = "llama-3.1-8b-instant";
+    // --> Modelo configurable por variable de entorno (GROQ_MODEL). "llama-3.1-8b-instant" fue dado de baja en Groq.
+    @Value("${groq.model:openai/gpt-oss-20b}")
+    private String modelId;
     private final String groqUrl = "https://api.groq.com/openai/v1/chat/completions";
 
     private HttpClient httpClient;

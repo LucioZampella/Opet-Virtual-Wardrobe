@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Navbar from "../../components/Navbar.jsx";
+import Spinner from "../../components/Spinner.jsx";
 import { STATUS } from "../../constants/statusOptions.js";
 import Search from "../searching/Search.jsx";
 import toast from "react-hot-toast";
@@ -39,6 +40,8 @@ function Store() {
     const [form, setForm] = useState(EmptyForm);
     const [loading, setLoading] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false); // <-- estado de carga al publicar
+    const [isSavingEdit, setIsSavingEdit] = useState(false); // <-- estado de carga al guardar la edición
+    const [deletingId, setDeletingId] = useState(null); // <-- publicación que se está eliminando
     const [showMap, setShowMap] = useState(false);
     const [selectedDetailListing, setSelectedDetailListing] = useState(null);
     const [filters, setFilters] = useState({
@@ -291,6 +294,8 @@ function Store() {
 
     const updateStoreListing = async (e) => {
         e.preventDefault();
+        if (isSavingEdit) return;
+        setIsSavingEdit(true);
         try {
             const response = await apiFetch(`/store/${editingListing.listingId}`, {
                 method: "PUT",
@@ -315,28 +320,36 @@ function Store() {
                 setEditingListing(null);
                 setForm(EmptyForm);
             } else {
-                const errorMsg = response.text();
+                const errorMsg = await response.text();
                 console.error("No se pudo editar la prenda: ", errorMsg);
                 toast.error(errorMsg)
             }
         } catch (error) {
             console.error("Error de conexion: ", error);
+            toast.error("Error de conexión");
+        } finally {
+            setIsSavingEdit(false);
         }
     };
 
     const deleteListing = async (listingId) => {
+        if (deletingId) return;
+        setDeletingId(listingId);
         try {
             const response = await apiFetch(`/store/${listingId}`, { method: "DELETE" });
             if (response.ok) {
                 setStoreListing(prev => prev.filter(l => l.listingId !== listingId));
                 toast.success("Venta eliminada")
             } else {
-                const errorMsg = response.text();
+                const errorMsg = await response.text();
                 console.error("No se pudo eliminar la venta: ", errorMsg);
                 toast.error(errorMsg)
             }
         } catch (error) {
             console.error("Error de conexion: ", error);
+            toast.error("Error de conexión");
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -495,9 +508,9 @@ function Store() {
                                     <button
                                         onClick={() => buyListing(listing.listingId)}
                                         disabled={buyingId !== null}
-                                        className="mt-2 py-2 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] font-semibold disabled:opacity-60 disabled:cursor-wait text-[9px] tracking-[0.2em] uppercase transition-all duration-300"
+                                        className="mt-2 py-2 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] font-semibold disabled:opacity-60 disabled:cursor-wait text-[9px] tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2"
                                     >
-                                        {buyingId === listing.listingId ? "Redirigiendo..." : "Comprar"}
+                                        {buyingId === listing.listingId ? <><Spinner size={3} /> Redirigiendo...</> : "Comprar"}
                                     </button>
                                 )}
 
@@ -510,7 +523,7 @@ function Store() {
                                         <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h8M8 14h5m-9 6l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" />
                                         </svg>
-                                        {contactingId === listing.listingId ? "Abriendo..." : "Consultar"}
+                                        {contactingId === listing.listingId ? <><Spinner size={3} color="#c49a6c" /> Abriendo...</> : "Consultar"}
                                     </button>
                                 )}
 
@@ -524,9 +537,10 @@ function Store() {
                                         </button>
                                         <button
                                             onClick={() => deleteListing(listing.listingId)}
-                                            className="flex-1 py-2 border border-[#4a4540] hover:border-red-900 text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-all duration-300"
+                                            disabled={deletingId === listing.listingId}
+                                            className="flex-1 py-2 border border-[#4a4540] hover:border-red-900 text-[#4a4540] hover:text-red-700 text-[9px] tracking-[0.15em] uppercase transition-all duration-300 flex items-center justify-center disabled:cursor-wait"
                                         >
-                                            Eliminar
+                                            {deletingId === listing.listingId ? <Spinner size={3} color="#c49a6c" /> : "Eliminar"}
                                         </button>
                                     </div>
                                 )}
@@ -642,11 +656,7 @@ function Store() {
                                     >
                                         {isPublishing ? (
                                             <>
-                                                {/* Spinner SVG inline */}
-                                                <svg className="animate-spin w-3 h-3 text-[#221f1c]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                                                </svg>
+                                                <Spinner size={3} />
                                                 Publicando...
                                             </>
                                         ) : "Publicar"}
@@ -720,9 +730,10 @@ function Store() {
                             <div className="flex gap-4">
                                 <button
                                     type="submit"
-                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                                    disabled={isSavingEdit}
+                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] disabled:opacity-60 disabled:cursor-not-allowed text-[#221f1c] text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2"
                                 >
-                                    Guardar
+                                    {isSavingEdit ? <Spinner size={3} /> : "Guardar"}
                                 </button>
                                 <button
                                     type="button"
@@ -787,9 +798,9 @@ function Store() {
                                     type="button"
                                     onClick={() => buyListing(selectedDetailListing.listingId)}
                                     disabled={buyingId !== null}
-                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] disabled:opacity-60 disabled:cursor-wait text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300"
+                                    className="flex-1 py-3 bg-[#c49a6c] hover:bg-[#d4aa7c] text-[#221f1c] disabled:opacity-60 disabled:cursor-wait text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2"
                                 >
-                                    {buyingId === selectedDetailListing.listingId ? "Redirigiendo..." : "Comprar"}
+                                    {buyingId === selectedDetailListing.listingId ? <><Spinner size={3} /> Redirigiendo...</> : "Comprar"}
                                 </button>
                             )}
                             {selectedDetailListing.sellerId !== userId && selectedDetailListing.status === "ACTIVE" && (
@@ -797,9 +808,9 @@ function Store() {
                                     type="button"
                                     onClick={() => contactSeller(selectedDetailListing.listingId)}
                                     disabled={contactingId === selectedDetailListing.listingId}
-                                    className="flex-1 py-3 border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c] hover:text-[#221f1c] text-xs tracking-[0.2em] uppercase transition-all duration-300"
+                                    className="flex-1 py-3 border border-[#c49a6c] text-[#c49a6c] hover:bg-[#c49a6c] hover:text-[#221f1c] disabled:opacity-60 disabled:cursor-wait text-xs tracking-[0.2em] uppercase transition-all duration-300 flex items-center justify-center gap-2"
                                 >
-                                    {contactingId === selectedDetailListing.listingId ? "Abriendo..." : "Consultar"}
+                                    {contactingId === selectedDetailListing.listingId ? <><Spinner size={3} color="#c49a6c" /> Abriendo...</> : "Consultar"}
                                 </button>
                             )}
                             <button

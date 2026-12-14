@@ -825,14 +825,17 @@ function Wardrobe() {
                                         </button>
                                         <button
                                             onClick={() => deleteClothe(clothe.id)}
+                                            disabled={!!deletingIds[clothe.id]}
                                             className="
                                                 flex-1 py-1.5 text-[9px] tracking-[0.15em] uppercase
                                                 border border-[#4a4540] text-[#4a4540]
                                                 hover:border-red-900 hover:text-red-700
                                                 transition-all duration-300
+                                                flex items-center justify-center
+                                                disabled:cursor-wait
                                             "
                                         >
-                                            Eliminar
+                                            {deletingIds[clothe.id] ? <Spinner size={3} color="#c49a6c" /> : "Eliminar"}
                                         </button>
                                     </div>
                                 </div>
@@ -919,6 +922,8 @@ function Wardrobe() {
                             </div>
 
                             {/*Cambio el coso de colores para que ahora sea con tags y no con select*/}
+                            <div>
+                            <label className={labelClass}>Colores</label>
                             <div className="flex flex-wrap gap-2">
                                 {COLORS.map(c => {
                                     const isSelected = form.colorIds?.includes(c.id);
@@ -927,12 +932,17 @@ function Wardrobe() {
                                             type="button"
                                             key={c.id}
                                             onClick={() => toggleColor(c.id)}
-                                            className={isSelected ? "bg-blue-500" : "bg-gray-200"}
+                                            className={`px-3 py-1 text-[10px] uppercase tracking-widest border transition-colors duration-200 ${
+                                                isSelected
+                                                    ? "bg-[#c49a6c] border-[#c49a6c] text-[#221f1c]"
+                                                    : "border-[#4a4540] text-[#a39a8e] hover:border-[#c49a6c] hover:text-[#c49a6c]"
+                                            }`}
                                         >
                                             {c.label}
                                         </button>
                                     );
                                 })}
+                            </div>
                             </div>
 
                             <div>
@@ -1034,6 +1044,8 @@ function Wardrobe() {
                                 </select>
                             </div>
 
+                            <div>
+                            <label className={labelClass}>Colores</label>
                             <div className="flex flex-wrap gap-2">
                                 {COLORS.map(c => {
                                     const isSelected = form.colorIds?.includes(c.id);
@@ -1042,12 +1054,17 @@ function Wardrobe() {
                                             type="button"
                                             key={c.id}
                                             onClick={() => toggleColor(c.id)}
-                                            className={isSelected ? "bg-blue-500" : "bg-gray-200"}
+                                            className={`px-3 py-1 text-[10px] uppercase tracking-widest border transition-colors duration-200 ${
+                                                isSelected
+                                                    ? "bg-[#c49a6c] border-[#c49a6c] text-[#221f1c]"
+                                                    : "border-[#4a4540] text-[#a39a8e] hover:border-[#c49a6c] hover:text-[#c49a6c]"
+                                            }`}
                                         >
                                             {c.label}
                                         </button>
                                     );
                                 })}
+                            </div>
                             </div>
 
                             <div>
@@ -1086,15 +1103,16 @@ function Wardrobe() {
                             <div className="flex gap-4 mt-2">
                                 <button
                                     type="submit"
-                                    disabled={uploading}
+                                    disabled={uploading || isUpdating}
                                     className="
                                         flex-1 py-3 bg-[#c49a6c] hover:bg-[#e8d5b0]
                                         text-[#221f1c] text-xs font-semibold
                                         tracking-[0.2em] uppercase transition-all duration-300
                                         disabled:opacity-40 disabled:cursor-not-allowed
+                                        flex items-center justify-center
                                     "
                                 >
-                                    Guardar cambios
+                                    {isUpdating ? <Spinner /> : "Guardar cambios"}
                                 </button>
                                 <button
                                     type="button"
@@ -1119,7 +1137,7 @@ function Wardrobe() {
             <button
                 onClick={() => setShowChat(true)}
                 className="
-        fixed bottom-6 right-6 z-40
+        fixed bottom-20 right-6 z-40
         w-14 h-14 rounded-full
         bg-[#c49a6c] hover:bg-[#e8d5b0]
         text-[#221f1c] text-xl
@@ -1132,7 +1150,7 @@ function Wardrobe() {
 
             {/* Panel del chat */}
             {showChat && (
-                <div className="fixed bottom-24 right-6 z-50 w-80 bg-[#221f1c] border border-[#3a3530] flex flex-col shadow-2xl"
+                <div className="fixed bottom-36 right-6 z-50 w-80 bg-[#221f1c] border border-[#3a3530] flex flex-col shadow-2xl"
                      style={{ height: "420px" }}>
 
                     {/* Header con pestañas */}
@@ -1253,9 +1271,10 @@ function Wardrobe() {
                             className="
                     px-4 text-[#c49a6c] hover:text-[#e8d5b0]
                     disabled:text-[#4a4540] transition-colors text-sm
+                    flex items-center justify-center
                 "
                         >
-                            →
+                            {chatLoading ? <Spinner size={3} color="#c49a6c" /> : "→"}
                         </button>
                     </div>
                 </div>

@@ -24,6 +24,9 @@ public class UserService {
 //  Es el encargado de la logica. Aca verificare las condiciones que quiero que se cumplan
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private UserRepositorie repo;
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -83,6 +86,7 @@ public class UserService {
         repo.save(u);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void eliminar(int id,String usernameFromToken) {
         User u = repo.findById(id)
                 .orElseThrow(() -> new InvalidUserException(" usuario no encontrado"));
@@ -90,7 +94,32 @@ public class UserService {
         if (!u.getUsername().equals(usernameFromToken)) {
             throw new UnauthorizedActionException("No tenés permiso para eliminar este usuario");
         }
+        borrarDatosDelUsuario(id);
         repo.deleteById(id);
+    }
+
+    // --> Borra todo lo que depende del usuario, en orden, para que no fallen las claves foráneas.
+    //     Las compras/pagos no se tocan: son historial y no tienen FK a estas tablas.
+    private void borrarDatosDelUsuario(int id) {
+        String misPrendas = "(SELECT clothes_id FROM clothes WHERE user_id = ?)";
+        String misOutfits = "(SELECT outfit_id FROM outfit WHERE user_id = ?)";
+        String misPublicaciones = "(SELECT listing_id FROM store_listing WHERE seller_id = ? OR clothes_id IN " + misPrendas + ")";
+        String misChats = "(SELECT conversation_id FROM conversation WHERE buyer_id = ? OR seller_id = ? OR listing_id IN " + misPublicaciones + ")";
+
+        jdbcTemplate.update("DELETE FROM message WHERE conversation_id IN " + misChats, id, id, id, id);
+        jdbcTemplate.update("DELETE FROM conversation WHERE buyer_id = ? OR seller_id = ? OR listing_id IN " + misPublicaciones, id, id, id, id);
+        jdbcTemplate.update("DELETE FROM store_listing WHERE seller_id = ? OR clothes_id IN " + misPrendas, id, id);
+        jdbcTemplate.update("DELETE FROM posts WHERE user_id = ? OR clothe_id IN " + misPrendas + " OR outfit_id IN " + misOutfits, id, id, id);
+        jdbcTemplate.update("DELETE FROM outfit_items WHERE outfit_id IN " + misOutfits + " OR clothes_id IN " + misPrendas, id, id);
+        jdbcTemplate.update("DELETE FROM outfit WHERE user_id = ?", id);
+        jdbcTemplate.update("DELETE FROM clothe_colours WHERE clothes_id IN " + misPrendas, id);
+        jdbcTemplate.update("DELETE FROM clothe_images WHERE clothes_id IN " + misPrendas, id);
+        jdbcTemplate.update("DELETE FROM clothes WHERE user_id = ?", id);
+        jdbcTemplate.update("DELETE FROM try_on_garments WHERE try_on_id IN (SELECT try_on_id FROM try_on WHERE user_id = ?)", id);
+        jdbcTemplate.update("DELETE FROM try_on WHERE user_id = ?", id);
+        jdbcTemplate.update("DELETE FROM user_preferences WHERE user_id = ?", id);
+        jdbcTemplate.update("DELETE FROM follower WHERE follower_id = ? OR following_id = ?", id, id);
+        jdbcTemplate.update("DELETE FROM notification WHERE user_id = ? OR actor_id = ?", id, id);
     }
 
     public void makePrivate(int id) {

@@ -32,6 +32,8 @@ public class StoreListingService {
 
     @Autowired
     private UserRepositorie userRepo;
+    @Autowired
+    private com.virtualwardrobe.backend.models.clothe.ClotheRepositorie clotheRepo;
 
     private Point toPoint(Double latitude, Double longitude) {
         if (latitude == null || longitude == null) {
@@ -47,6 +49,12 @@ public class StoreListingService {
 
     public void crear(StoreListingDTO dto, int sellerId) {
         StoreListing ls = new StoreListing();
+        // --> Solo se puede vender una prenda propia
+        com.virtualwardrobe.backend.models.clothe.Clothe prenda = clotheRepo.findById(dto.getClothesId())
+                .orElseThrow(() -> new InvalidStoreException("Prenda no encontrada"));
+        if (prenda.getUser() == null || prenda.getUser().getId() != sellerId) {
+            throw new UnauthorizedActionException("No podés vender una prenda que no es tuya");
+        }
         Optional<StoreListing> lst = repo.findByClotheId(dto.getClothesId());
         if (lst.isPresent()) {
             throw new InvalidStoreException("La prenda ya esta en venta");

@@ -73,8 +73,10 @@ public class SearchFeedService {
     }
 
     private Page<PostResponseDTO> getPostResponseDTOS(int userId, Pageable pageable, Page<Post> postPage) {
-        List<PostResponseDTO> dtos = postPage.getContent().stream().
-                map(post -> {
+        List<PostResponseDTO> dtos = postPage.getContent().stream()
+                // --> No se muestran publicaciones de cuentas privadas que el usuario no sigue
+                .filter(post -> friendsService.puedeVerContenido(userId, post.getUser()))
+                .map(post -> {
                     double score = calcularScore(post, preferencesService.obtenerTodas(userId));
                     return convertToDto(post, score);
                 })
@@ -158,8 +160,6 @@ public class SearchFeedService {
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
             dto.setClothesImages(images);
-            // debug temporal:
-            System.out.println("Outfit images: " + images);
         } else if (post.getClothe() != null) {
             dto.setType("CLOTHES");
             dto.setTitle(post.getClothe().getName());

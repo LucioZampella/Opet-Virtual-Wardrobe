@@ -40,6 +40,11 @@ public class PostService {
         String nuevaDescripcion = dto.getDescripcion();
         verificadorLongitud(nuevaDescripcion);
 
+        // --> Una publicación tiene que mostrar una prenda o un outfit
+        if (dto.getClothesId() == null && dto.getOutfitId() == null) {
+            throw new InvalidPostException("La publicación tiene que tener una prenda o un outfit");
+        }
+
         pub.setFechaCreacion(LocalDate.now());
         pub.setDescripcion(dto.getDescripcion());
 
