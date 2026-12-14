@@ -7,6 +7,7 @@ import { API_URL } from "../modules/config.js";
 import Spinner from "./Spinner.jsx";
 
 const BASE = `${API_URL}/api`;
+const actorUsernameCache = new Map();
 
 const NotificationBell = ({ token }) => {
     const navigate = useNavigate();
@@ -49,31 +50,55 @@ const NotificationBell = ({ token }) => {
     };
 
     const fetchUsernames = async (notifs) => {
-        const ids = [...new Set(notifs.map(n => n.actor_id))];
-        const entries = await Promise.all(
-            ids.map(async (id) => {
-                try {
-                    const res = await fetch(`${API_URL}/usuarios/profile/${id}`, {
-                        headers: { "Authorization": `Bearer ${token}` }
-                    });
-                    if (!res.ok) return [id, `usuario #${id}`];
-                    const user = await res.json();
-                    return [id, user.username];
-                } catch {
-                    return [id, `usuario #${id}`];
-                }
-            })
-        );
-        setUsernames(Object.fromEntries(entries));
+        const resolved = {};
+        const missingIds = [];
+
+        for (const n of notifs) {
+            if (n.actorUsername) {
+                actorUsernameCache.set(n.actor_id, n.actorUsername);
+                resolved[n.actor_id] = n.actorUsername;
+            } else if (actorUsernameCache.has(n.actor_id)) {
+                resolved[n.actor_id] = actorUsernameCache.get(n.actor_id);
+            } else if (!missingIds.includes(n.actor_id)) {
+                missingIds.push(n.actor_id);
+            }
+        }
+
+        if (missingIds.length > 0) {
+            const entries = await Promise.all(
+                missingIds.map(async (id) => {
+                    try {
+                        const res = await fetch(`${API_URL}/usuarios/profile/${id}`, {
+                            headers: { "Authorization": `Bearer ${token}` }
+                        });
+                        if (!res.ok) return [id, `usuario #${id}`];
+                        const user = await res.json();
+                        actorUsernameCache.set(id, user.username);
+                        return [id, user.username];
+                    } catch {
+                        return [id, `usuario #${id}`];
+                    }
+                })
+            );
+            for (const [id, name] of entries) {
+                resolved[id] = name;
+            }
+        }
+
+        setUsernames(prev => ({ ...prev, ...resolved }));
     };
 
     const fetchUsername = async (actorId) => {
+        if (actorUsernameCache.has(actorId)) {
+            return actorUsernameCache.get(actorId);
+        }
         try {
             const res = await fetch(`${API_URL}/usuarios/profile/${actorId}`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (!res.ok) return `usuario #${actorId}`;
             const user = await res.json();
+            actorUsernameCache.set(actorId, user.username);
             return user.username;
         } catch {
             return `usuario #${actorId}`;

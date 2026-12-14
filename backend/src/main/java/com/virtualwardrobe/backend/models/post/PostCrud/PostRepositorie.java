@@ -15,6 +15,7 @@ public interface PostRepositorie extends JpaRepository<Post, Long> {
     Optional<Post> findById(int id );
     Page<Post> findAll(Pageable pageable);
     List<Post> findAllByOrderByFechaCreacionDesc();
+    boolean existsByOutfit_Id(int outfitId);
 
     @Query("SELECT p FROM Post p WHERE p.clothe IS NOT NULL " +
             "AND (:name IS NULL OR LOWER(p.clothe.name) LIKE LOWER(CONCAT('%', CAST(:name AS string), '%')) OR LOWER(p.descripcion) LIKE LOWER(CONCAT('%', CAST(:name AS string), '%'))) " +

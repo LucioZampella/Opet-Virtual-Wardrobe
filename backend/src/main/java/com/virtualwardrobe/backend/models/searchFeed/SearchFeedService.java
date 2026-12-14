@@ -73,11 +73,12 @@ public class SearchFeedService {
     }
 
     private Page<PostResponseDTO> getPostResponseDTOS(int userId, Pageable pageable, Page<Post> postPage) {
+        List<UserPreferences> userPreferences = preferencesService.obtenerTodas(userId);
         List<PostResponseDTO> dtos = postPage.getContent().stream()
                 // --> No se muestran publicaciones de cuentas privadas que el usuario no sigue
                 .filter(post -> friendsService.puedeVerContenido(userId, post.getUser()))
                 .map(post -> {
-                    double score = calcularScore(post, preferencesService.obtenerTodas(userId));
+                    double score = calcularScore(post, userPreferences);
                     return convertToDto(post, score);
                 })
                 .sorted(Comparator.comparingDouble(PostResponseDTO::getScore).reversed())

@@ -1,7 +1,7 @@
 // aca un nuevo usuario podra logearse a su cuenta
 import Spinner from "../../components/Spinner.jsx";
 import {useNavigate} from "react-router-dom"; // --> Herramienta que oculta/muestra clips al instante sin hacer todo de nuevo
-import {useState} from "react"; // --> Recuerda lo que el usuario va tecleando
+import {useEffect, useState} from "react"; // --> Recuerda lo que el usuario va tecleando
 import toast from "react-hot-toast";
 import { useAuth } from "../../modules/useAuth.js";
 import { API_URL } from "../../modules/config.js";
@@ -12,6 +12,11 @@ function Login({onLoginSuccess}) {
     const navigate = useNavigate();
     const { saveSession } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
+
+    // Pre-calienta el backend en Render Free mientras el usuario completa el formulario
+    useEffect(() => {
+        fetch(`${API_URL}/health`).catch(() => {});
+    }, []);
 
     const manageEntry = async (event) => {
         event.preventDefault(); //--> Esto para evitar que pegue pantallazo en blanco

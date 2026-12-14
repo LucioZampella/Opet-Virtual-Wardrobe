@@ -1,5 +1,5 @@
 import {Link, useNavigate} from "react-router-dom";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import LocationPicker from "../../components/LocationPicker.jsx";
 import toast from "react-hot-toast";
 import Spinner from "../../components/Spinner.jsx";
@@ -15,6 +15,11 @@ function SignUp() {
     const [longitude, setLongitude] = useState(null);
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
+
+    // Pre-calienta el backend en Render Free mientras el usuario completa el formulario
+    useEffect(() => {
+        fetch(`${API_URL}/health`).catch(() => {});
+    }, []);
 
     const manageEntry = async (event) => {
         event.preventDefault();

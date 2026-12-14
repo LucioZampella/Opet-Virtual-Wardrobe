@@ -49,6 +49,7 @@ public class SecurityConfig {
                 }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/health").permitAll()
                         .requestMatchers("/test/**").permitAll()
                         .requestMatchers("/usuarios/login", "/usuarios/signup").permitAll()
                         .requestMatchers("/usuarios/profile/**").authenticated()

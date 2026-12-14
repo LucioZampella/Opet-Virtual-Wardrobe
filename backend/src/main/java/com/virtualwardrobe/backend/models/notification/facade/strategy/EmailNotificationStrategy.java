@@ -6,8 +6,10 @@ import com.virtualwardrobe.backend.models.user.UserRepositorie;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,12 +20,22 @@ public class EmailNotificationStrategy implements NotificationStrategy {
     @Autowired
     private UserRepositorie userRepository;
 
+    @Value("${mail.enabled:true}")
+    private boolean mailEnabled;
+
+    @Value("${mercadopago.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
     public EmailNotificationStrategy(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
 
+    @Async
     @Override
     public void notify(int actorId, int ReceiverId, String type, String description) {
+        if (!mailEnabled) {
+            return;
+        }
         User receiver = userRepository.findById(ReceiverId)
                 .orElseThrow(() -> new InvalidUserException("User not found"));
 
@@ -65,7 +77,7 @@ public class EmailNotificationStrategy implements NotificationStrategy {
                             "        <table align='center' border='0' cellpadding='0' cellspacing='0' style='margin-top: 35px;'>" +
                             "          <tr>" +
                             "            <td align='center' style='background-color: #c49a6c;'>" +
-                            "              <a href='http://localhost:5173/profile' style='display: inline-block; padding: 12px 35px; color: #221f1c; text-decoration: none; font-size: 11px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;'>Ver en la App</a>" +
+                            "              <a href='" + frontendUrl + "/profile' style='display: inline-block; padding: 12px 35px; color: #221f1c; text-decoration: none; font-size: 11px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;'>Ver en la App</a>" +
                             "            </td>" +
                             "          </tr>" +
                             "        </table>" +

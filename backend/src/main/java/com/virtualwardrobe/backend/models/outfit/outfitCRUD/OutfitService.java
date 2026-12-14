@@ -102,10 +102,8 @@ public class OutfitService {
                 throw new UnauthorizedActionException("No tienes permiso para eliminar este outfit.");
             }
 
-            // Verificar si el outfit tiene alguna publicación (se compara contra el outfit del post, no el id del post)
-            boolean tienePublicacion = PostRepo.findAll().stream()
-                    .anyMatch(p -> p.getOutfit() != null && p.getOutfit().getId() == id);
-            if (tienePublicacion) {
+            // Verificar si el outfit tiene alguna publicación activa en el perfil
+            if (PostRepo.existsByOutfit_Id(id)) {
                 throw new InvalidStoreException("No podés eliminar esta outfit porque tiene una publicación activa en el perfil. Eliminála primero.");
             }
 

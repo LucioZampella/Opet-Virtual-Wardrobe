@@ -49,11 +49,12 @@ function MyProfile({ onLogout }) {
     const [loadingFriends, setLoadingFriends] = useState(false);
 
     useEffect(() => {
+        if (!userId || !isOwner) return;
         apiFetch(`/api/stats/user/${userId}`)
             .then(res => (res.ok ? res.json() : null)) // --> si la cuenta es privada el back devuelve 403 y no se muestran
             .then(data => setStats(data))
             .catch(err => console.error("Error cargando stats", err));
-    }, [userId]);
+    }, [userId, isOwner]);
 
     // --> Al cargar la pagina busca los datos del usuario por su id
     useEffect(() => {
@@ -71,23 +72,29 @@ function MyProfile({ onLogout }) {
         apiFetch(`/api/posts/user/${userId}`)
             .then(res => res.json())
             .then(data => {
-                console.log("Posts del usuario cargados:", data);
                 setMyPosts(data); // El estado dinámico que alimenta el carrusel
             })
             .catch(err => console.error("Error cargando posts del usuario", err));
-
-        // Tus otros fetches para el armario (solo si los necesitas en esta vista)
-        apiFetch('/outfit/my-outfits')
-            .then(res => res.json())
-            .then(data => setOutfits(data))
-            .catch(err => console.error("Error cargando outfits", err));
-
-        apiFetch('/clothes/my-clothes')
-            .then(res => res.json())
-            .then(data => setClothes(data))
-            .catch(err => console.error("Error cargando prendas", err));
-
     }, [userId, token]);
+
+    // Cargar outfits y prendas solo cuando el dueño abre el modal de crear publicación
+    useEffect(() => {
+        if (!isOwner || !showCreateModal) return;
+
+        if (outfits.length === 0) {
+            apiFetch('/outfit/my-outfits')
+                .then(res => res.json())
+                .then(data => setOutfits(data))
+                .catch(err => console.error("Error cargando outfits", err));
+        }
+
+        if (clothes.length === 0) {
+            apiFetch('/clothes/my-clothes')
+                .then(res => res.json())
+                .then(data => setClothes(data))
+                .catch(err => console.error("Error cargando prendas", err));
+        }
+    }, [isOwner, showCreateModal]);
 
     useEffect(() => {
         if (!isOwner && userId && loggedUserId) {

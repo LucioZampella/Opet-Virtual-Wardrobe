@@ -105,16 +105,12 @@ public class ClotheService {
         }
 
         // Verificar si está en algún outfit
-        boolean enOutfit = outfitRepo.findAll().stream()
-                .anyMatch(o -> o.getClothes().stream().anyMatch(cl -> cl.getId() == id));
-        if (enOutfit) {
+        if (outfitRepo.existsByClothes_Id(id)) {
             throw new InvalidOutfitException("No podés eliminar esta prenda porque está siendo usada en un outfit. Eliminá el outfit primero.");
         }
 
         // Verificar si tiene una publicación activa en la tienda
-        boolean enTienda = storeRepo.findAll().stream()
-                .anyMatch(s -> s.getClothesId() == id);
-        if (enTienda) {
+        if (storeRepo.existsByClotheId(id)) {
             throw new InvalidStoreException("No podés eliminar esta prenda porque tiene una publicación activa en la tienda. Eliminála primero.");
         }
 
@@ -165,18 +161,6 @@ public class ClotheService {
                                 Integer preferenceLevel, String name) {
 
         List<Clothe> todasLasPrendas = repo.findByUserId(userId);
-
-
-
-        // 2. LOG DE INSPECCIÓN (El "Join local" visual)
-        System.out.println("--- LISTA COMPLETA ANTES DE FILTRAR ---");
-        for (Clothe c : todasLasPrendas) {
-            String nombresColores = c.getColorIds().stream()
-                    .map(color -> color.getName())
-                    .collect(Collectors.joining(", "));
-            System.out.println("Prenda: " + c.getName() + " | Colores: [" + nombresColores + "]");
-        }
-        System.out.println("---------------------------------------");
         return todasLasPrendas.stream()
                 .filter(c -> typeId == null || c.getTypeId() == typeId)
                 .filter(c -> sizeId == null || c.getSizeId() == sizeId)
