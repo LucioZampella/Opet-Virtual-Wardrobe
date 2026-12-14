@@ -58,16 +58,13 @@ function App() {
                 <Route path="/login" element={
                     !token ? <Login onLoginSuccess={updateAuth} /> : <Navigate to="/feed" />
                 } />
-                <Route path="/profile" element={token ? <MyProfile onLogout={updateAuth} /> : <Navigate to="/login" />} />
-                <Route path="/profile/:id" element={token ? <MyProfile onLogout={updateAuth} /> : <Navigate to="/login" />} />
-                <Route path="/profile" element={token ? <MyProfile /> : <Navigate to="/login" />} />
-                <Route path="/profile/:id" element={token ? <MyProfile /> : <Navigate to="/login" />} />
                 <Route path="/signup" element={
                     !token ? <SignUp /> : <Navigate to="/feed" />
                 } />
 
                 {/* Rutas Privadas */}
-                <Route path="/profile" element={token ? <MyProfile /> : <Navigate to="/login" />} />
+                <Route path="/profile" element={token ? <MyProfile onLogout={updateAuth} /> : <Navigate to="/login" />} />
+                <Route path="/profile/:id" element={token ? <MyProfile onLogout={updateAuth} /> : <Navigate to="/login" />} />
                 <Route path="/feed" element={token ? <Feed /> : <Navigate to="/login" />} />
                 <Route path="/friends" element={token ? <Friends /> : <Navigate to="/login" />} />
                 <Route path="/wardrobe" element={token ? <Wardrobe /> : <Navigate to="/login" />} />

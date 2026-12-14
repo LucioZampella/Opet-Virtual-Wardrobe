@@ -5,12 +5,13 @@ const CLOUDINARY_CLOUD_NAME = "ducp0gbgq";
 import { CLOTHING_TYPES, SINGLE_ONLY_TYPES } from "../../constants/clotheOptions.js";
 const CLOUDINARY_UPLOAD_PRESET = "opet_avatars"; //--> Import para la api para guardar las fotos de perfil
 import toast from "react-hot-toast";
-import {useParams} from "react-router-dom";
+import {useNavigate, useParams} from "react-router-dom";
 import { useAuth } from "../../modules/useAuth.js";
 import { useApi } from "../../modules/useApi.js";
 
-function MyProfile() {
+function MyProfile({ onLogout }) {
     const { id } = useParams();
+    const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [editMode, setEditMode] = useState(false);
     const [formData, setFormData] = useState({});
@@ -122,7 +123,8 @@ function MyProfile() {
     const logOut = (e) => {
         e.preventDefault();
         clearSession();
-        window.location.href = "/login";
+        onLogout?.();
+        navigate("/login", { replace: true });
     };
 
     const eliminateProfile = async () => {
@@ -132,7 +134,8 @@ function MyProfile() {
             if (response.ok) {
                 toast.success("Usuario eliminado");
                 clearSession();
-                window.location.href = "/login";
+                onLogout?.();
+                navigate("/login", { replace: true });
             } else {
                 const errorMsg = await response.text();
                 toast.error("Algo falló: " + errorMsg);
@@ -180,8 +183,15 @@ function MyProfile() {
                 setShowCreateModal(false);
                 setPostFormData({descripcion: "", clothesId: "", outfitId: "",type:""});
 
-                // Recargar posts (puedes volver a hacer el fetch o sumarlo al estado)
-                window.location.reload();
+                // Recargar posts y estadísticas sin recargar la página completa
+                const postsRes = await apiFetch(`/api/posts/user/${userId}`);
+                if (postsRes.ok) {
+                    setMyPosts(await postsRes.json());
+                }
+                const statsRes = await apiFetch(`/api/stats/user/${userId}`);
+                if (statsRes.ok) {
+                    setStats(await statsRes.json());
+                }
             }
             else if (!response.ok){
                 toast.error("Error " + await response.text())

@@ -1,4 +1,4 @@
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {useState} from "react";
 import LocationPicker from "../../components/LocationPicker.jsx";
 import toast from "react-hot-toast";
@@ -245,12 +245,12 @@ function SignUp() {
 
                             <p className="text-[#4a4540] text-xs tracking-wide">
                                 ¿Ya tenés cuenta?{" "}
-                                <a
-                                    href="/login"
+                                <Link
+                                    to="/login"
                                     className="text-[#c49a6c] hover:text-[#e8d5b0] transition-colors duration-300 tracking-widest uppercase text-[10px]"
                                 >
                                     Iniciá sesión
-                                </a>
+                                </Link>
                             </p>
                         </div>
                     </form>
