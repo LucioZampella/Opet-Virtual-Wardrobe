@@ -825,14 +825,17 @@ function Wardrobe() {
                                         </button>
                                         <button
                                             onClick={() => deleteClothe(clothe.id)}
+                                            disabled={!!deletingIds[clothe.id]}
                                             className="
                                                 flex-1 py-1.5 text-[9px] tracking-[0.15em] uppercase
                                                 border border-[#4a4540] text-[#4a4540]
                                                 hover:border-red-900 hover:text-red-700
                                                 transition-all duration-300
+                                                flex items-center justify-center
+                                                disabled:cursor-wait
                                             "
                                         >
-                                            Eliminar
+                                            {deletingIds[clothe.id] ? <Spinner size={3} color="#c49a6c" /> : "Eliminar"}
                                         </button>
                                     </div>
                                 </div>
@@ -1100,15 +1103,16 @@ function Wardrobe() {
                             <div className="flex gap-4 mt-2">
                                 <button
                                     type="submit"
-                                    disabled={uploading}
+                                    disabled={uploading || isUpdating}
                                     className="
                                         flex-1 py-3 bg-[#c49a6c] hover:bg-[#e8d5b0]
                                         text-[#221f1c] text-xs font-semibold
                                         tracking-[0.2em] uppercase transition-all duration-300
                                         disabled:opacity-40 disabled:cursor-not-allowed
+                                        flex items-center justify-center
                                     "
                                 >
-                                    Guardar cambios
+                                    {isUpdating ? <Spinner /> : "Guardar cambios"}
                                 </button>
                                 <button
                                     type="button"
@@ -1267,9 +1271,10 @@ function Wardrobe() {
                             className="
                     px-4 text-[#c49a6c] hover:text-[#e8d5b0]
                     disabled:text-[#4a4540] transition-colors text-sm
+                    flex items-center justify-center
                 "
                         >
-                            →
+                            {chatLoading ? <Spinner size={3} color="#c49a6c" /> : "→"}
                         </button>
                     </div>
                 </div>
