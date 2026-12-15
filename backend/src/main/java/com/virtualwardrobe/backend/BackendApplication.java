@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
-@EnableAsync // --> Necesario para generar la prueba virtual en segundo plano (@Async)
+@EnableAsync(proxyTargetClass = true) // --> Necesario para generar la prueba virtual y mails en segundo plano (@Async)
 @EnableJpaRepositories("com.virtualwardrobe.backend")
 @EntityScan("com.virtualwardrobe.backend")
 public class BackendApplication {
